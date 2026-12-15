@@ -1,0 +1,100 @@
+# Single-player harness
+
+Use Python 3.12 and [uv](https://docs.astral.sh/uv/concepts/projects/sync/).
+The checked-in lockfile covers the CLI, optional desktop dependencies and dev tools.
+Use `uv add` to change dependencies and review the corresponding lockfile diff.
+
+## Run on macOS
+
+Start with a text-only dry run. Set `GEMINI_API_KEY` in your environment using
+a secret manager. The harness does not load .env files.
+
+```sh
+uv sync --locked --extra desktop
+uv run --locked python harness.py
+```
+
+Enter a goal and press Return. Use `/quit` or Ctrl-C to exit. To include a game
+region and microphone, adjust the coordinates before starting:
+
+```sh
+uv run --locked --extra desktop python harness.py \
+  --region 100 100 960 540 --mic --tick 2 --prompt system.txt
+```
+
+The four numbers are left, top, width and height in desktop coordinates.
+Screen Recording and Microphone access may be required. All pixels in that
+rectangle (including overlays), microphone audio, prompts and tool results go
+to the selected endpoint. Use an authorized single-player sandbox and keep other
+windows outside the region. Automatic ticks incur inference costs. Omit
+`--tick` for manual text prompts or Gemini voice turns. The microphone captures
+the default input device, not system playback.
+
+**Mouse and keyboard actions are simulated by default.** To enable them, add
+`--execute-app <game-bundle-id>` and grant Accessibility access. The harness
+checks the frontmost application's bundle ID before each action. This check
+does not isolate windows or prevent focus races. Keep the rectangle inside
+the game. Stop the process before switching applications.
+
+## Live loop
+
+[Gemini Live](https://ai.google.dev/gemini-api/docs/live) is the default.
+Override `gemini-4-live` with `--model` if required by your account.
+One session accepts JPEG frames (capped at 1 FPS), 40 ms chunks of 16 kHz mono
+PCM, and text. Separate tasks capture and send media while the SDK receives
+[tool calls](https://ai.google.dev/gemini-api/docs/live-tools) and transcripts.
+Model audio is not played. An automatic tick only starts a turn when idle and,
+if capturing, after a new frame. New typed instructions invalidate outstanding
+decisions and wait for the current turn to end. Restart after a session disconnect.
+
+A newer frame can reach the session during generation. The client cannot tell
+which frames influenced a particular tool call. It limits actions to one per
+decision frame and rejects observations older than `--ttl` seconds (default 3).
+The terminal logs tool arguments and results, elapsed decision time and age of
+the local observation in milliseconds. For server-initiated turns the decision
+clock starts on the first received event. These are client timestamps, not
+measurements of model compute time. Compare p50/p95 observation age and expired
+actions on the same game task before increasing the decision frequency.
+
+## Extensions
+
+- Edit [system.txt](system.txt) or supply a different UTF-8 prompt.
+- `intension_output` takes `{"intent":"Explore the next room"}`. Configure
+  `Tools(synchronize=...)` with an async callback receiving the intent string.
+  Only an explicit True within two seconds approves the intent.
+- `actions` takes a single tap such as `{"kind":"tap","key":"w"}` or a mouse
+  move or left click such as `{"kind":"click","x":0.5,"y":0.5}`. Coordinates
+  are normalized to the capture region. A valid intent is consumed once.
+- Call `Tools.register(name, description, schema, handler)` before starting
+  the session. Use an Arguments subclass and an async handler returning a JSON
+  object. Keep handlers short because they run on the receive path.
+
+## Other inference servers
+
+Specify both flags to bypass Gemini. Set `HARNESS_API_KEY` only when the
+selected server expects a bearer token. Use TLS outside localhost.
+
+```sh
+uv run --locked python harness.py --base-url http://127.0.0.1:8000/v1 --model my-model
+uv run --locked python harness.py --base-url ws://127.0.0.1:8000/v1 --model my-model
+```
+
+HTTP uses Chat Completions with tools, the latest JPEG and up to four seconds
+of WAV audio per observation. It retains three prior turns without their media.
+WebSocket uses [OpenAI Realtime events](https://developers.openai.com/api/docs/guides/realtime-conversations)
+with continuous PCM and a still image per decision. Both use Return or
+`--tick` to request decisions. They require a server and model supporting the
+selected modalities and tool calling. [Standard vLLM realtime transcription](https://docs.vllm.ai/en/stable/serving/online_serving/speech_to_text/)
+and [vLLM-Omni video streaming](https://docs.vllm.ai/projects/vllm-omni/en/latest/serving/)
+use different capabilities and are not interchangeable with this WebSocket protocol.
+
+## Offline checks
+
+```sh
+uv run --locked python -m unittest
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+```
+
+Tests use loopback servers, synthetic media and simulated actions. They do
+not verify hosted model availability, physical devices or inference latency.

@@ -1,0 +1,26 @@
+[project]
+name = "game-agent-harness"
+version = "0.1.0"
+description = "A single-player decision loop for compatible inference servers"
+requires-python = ">=3.12"
+dependencies = [
+    "google-genai>=3.9,<4",
+    "httpx>=0.28,<1",
+    "pydantic>=2.10,<3",
+    "websockets>=15,<18",
+]
+
+[project.optional-dependencies]
+desktop = [
+    "mss>=10,<11",
+    "pillow>=11",
+    "sounddevice>=0.5,<1",
+    "pynput>=1.8,<2",
+    "pyobjc-framework-Cocoa>=11; sys_platform == 'darwin'",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.12"]
+
+[tool.uv]
+package = false
