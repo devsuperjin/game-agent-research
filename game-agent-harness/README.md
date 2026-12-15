@@ -2,23 +2,15 @@
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    V[Video Stream] --> H[Harness]
-    A[Audio Stream] --> H
-    T[Text Input] --> H
-    P[System Prompt] --> H
+![Game frames return to the video input after each action. A human can take over at the input control stage in the proposed design.](docs/architecture.svg)
 
-    H <-->|WebSocket| G[Gemini Live]
-    H --> I[intension_output]
-    H --> K[actions]
-    I -.-> D[Decision System]
-    D -.-> H
-    K --> E[Game Environment]
-    E --> V
-```
+The harness observes the game through the video stream. When input execution
+is enabled, keyboard and mouse actions change the game, and the next frame
+feeds back into the harness.
 
-Dashed arrows show the planned integration with an external decision system.
+Dashed lines show planned integrations. During human takeover, the player
+would control the keyboard and mouse while the harness continues observing
+and suppresses agent actions.
 
 ## Setup
 
