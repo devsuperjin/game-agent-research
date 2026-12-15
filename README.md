@@ -7,7 +7,11 @@ flowchart LR
     A[Single-player agent] --> B[Multi-agent cooperation] --> C[Real-time FPS] --> D[Real-world transfer]
 ```
 
-This project uses games as repeatable experiments. The first question is whether an agent that sees only the screen can complete a task after the map changes. Later experiments ask what communication adds, how much delay a team can tolerate, and which skills survive a change of environment.
+## Current focus
+
+**How well can one agent choose its next action in a single-player game?**
+
+First, [choose a reproducible game task](https://github.com/devsuperjin/game-agent-research/issues/1). Then [compare the agent’s decisions with a simple rule-based strategy](https://github.com/devsuperjin/game-agent-research/issues/7). Both receive the same observations and use the same controls so we can isolate the effect of their choices. Visual control and testing on unfamiliar maps come later.
 
 [Research backlog](https://github.com/devsuperjin/game-agent-research/issues) · [Milestones](https://github.com/devsuperjin/game-agent-research/milestones) · [Propose an experiment](https://github.com/devsuperjin/game-agent-research/issues/new/choose)
 
