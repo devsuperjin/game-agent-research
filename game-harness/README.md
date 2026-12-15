@@ -1,5 +1,27 @@
 # Game Harness
 
+## Architecture
+
+```mermaid
+flowchart LR
+    V[Video Stream] --> H[Harness]
+    A[Audio Stream] --> H
+    T[Text Input] --> H
+    P[System Prompt] --> H
+
+    H <-->|WebSocket| G[Gemini Live]
+    H --> I[intension_output]
+    H --> K[actions]
+    I -.-> D[Decision System]
+    D -.-> H
+    K --> E[Game Environment]
+    E --> V
+```
+
+Dashed arrows show the planned integration with an external decision system.
+
+## Setup
+
 Run the commands below from the harness directory. From the repository root, run `cd game-harness` first.
 
 - [Source](src/game_agent_harness/)
