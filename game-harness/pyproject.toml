@@ -22,5 +22,9 @@ desktop = [
 [dependency-groups]
 dev = ["ruff>=0.12"]
 
-[tool.uv]
-package = false
+[project.scripts]
+game-harness = "game_agent_harness.harness:cli"
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"

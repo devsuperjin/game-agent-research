@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock
 
 from websockets.asyncio.server import serve
 
-from harness import Loop, Tools
-from inference import Chat, Realtime
+from game_agent_harness.harness import Loop, Tools
+from game_agent_harness.inference import Chat, Realtime
 
 
 def call(name, args, uid):
@@ -177,7 +177,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
 
         from websockets.asyncio.client import connect
 
-        from gemini_live import GeminiLive
+        from game_agent_harness.gemini_live import GeminiLive
 
         events = []
         generating = asyncio.Event()

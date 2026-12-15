@@ -13,8 +13,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from gemini_live import GeminiLive
-from inference import Chat, Realtime
+from game_agent_harness.gemini_live import GeminiLive
+from game_agent_harness.inference import Chat, Realtime
 
 
 class Arguments(BaseModel):
@@ -345,5 +345,9 @@ async def main():
         await api.close()
 
 
-if __name__ == "__main__":
+def cli():
     asyncio.run(main())
+
+
+if __name__ == "__main__":
+    cli()

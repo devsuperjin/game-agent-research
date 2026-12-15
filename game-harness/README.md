@@ -1,4 +1,10 @@
-# Single-player harness
+# Game Harness
+
+Run the commands below from the harness directory. From the repository root, run `cd game-harness` first.
+
+- [Source](src/game_agent_harness/)
+- [System prompt](src/game_agent_harness/system.txt)
+- [Tests](tests/)
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/concepts/projects/sync/).
 The checked-in lockfile covers the CLI, optional desktop dependencies and dev tools.
@@ -11,15 +17,15 @@ a secret manager. The harness does not load .env files.
 
 ```sh
 uv sync --locked --extra desktop
-uv run --locked python harness.py
+uv run --locked game-harness
 ```
 
 Enter a goal and press Return. Use `/quit` or Ctrl-C to exit. To include a game
 region and microphone, adjust the coordinates before starting:
 
 ```sh
-uv run --locked --extra desktop python harness.py \
-  --region 100 100 960 540 --mic --tick 2 --prompt system.txt
+uv run --locked --extra desktop game-harness \
+  --region 100 100 960 540 --mic --tick 2
 ```
 
 The four numbers are left, top, width and height in desktop coordinates.
@@ -58,7 +64,7 @@ actions on the same game task before increasing the decision frequency.
 
 ## Extensions
 
-- Edit [system.txt](system.txt) or supply a different UTF-8 prompt.
+- Edit [system.txt](src/game_agent_harness/system.txt) or use `--prompt path/to/prompt.txt` to supply a different UTF-8 prompt.
 - `intension_output` takes `{"intent":"Explore the next room"}`. Configure
   `Tools(synchronize=...)` with an async callback receiving the intent string.
   Only an explicit True within two seconds approves the intent.
@@ -75,8 +81,8 @@ Specify both flags to bypass Gemini. Set `HARNESS_API_KEY` only when the
 selected server expects a bearer token. Use TLS outside localhost.
 
 ```sh
-uv run --locked python harness.py --base-url http://127.0.0.1:8000/v1 --model my-model
-uv run --locked python harness.py --base-url ws://127.0.0.1:8000/v1 --model my-model
+uv run --locked game-harness --base-url http://127.0.0.1:8000/v1 --model my-model
+uv run --locked game-harness --base-url ws://127.0.0.1:8000/v1 --model my-model
 ```
 
 HTTP uses Chat Completions with tools, the latest JPEG and up to four seconds
