@@ -81,7 +81,6 @@ class GeminiLive:
             self.observed = self.frame_at or self.started
             self.revision = loop.revision
             self.busy = True
-            loop.tools.pending = None
             text = (
                 "\n".join(loop.lines)
                 or "Review the frame. Continue only if a goal is known."
@@ -95,6 +94,7 @@ class GeminiLive:
 
     async def receive(self, loop, region):
         while True:
+            writing = False
             async for event in self.session.receive():
                 if not self.busy:
                     self.started = time.monotonic()
@@ -104,15 +104,20 @@ class GeminiLive:
                 content = event.server_content
                 if event.tool_call_cancellation:
                     loop.tools.seen.update(event.tool_call_cancellation.ids or [])
-                    loop.tools.pending = None
                 if content and content.interrupted:
-                    loop.tools.pending = None
                     self.revision = -1
                     continue
                 if content and content.output_transcription:
+                    if not writing:
+                        print("Commentary: ", end="")
                     print(content.output_transcription.text or "", end="", flush=True)
+                    writing = True
                 if not event.tool_call:
                     continue
+
+                if writing:
+                    print(flush=True)
+                    writing = False
 
                 def fresh():
                     return (
@@ -153,5 +158,6 @@ class GeminiLive:
                         types.FunctionResponse(id=fc.id, name=fc.name, response=result)
                     )
                 await self.session.send_tool_response(function_responses=results)
-            loop.tools.pending = None
+            if writing:
+                print(flush=True)
             self.busy = False

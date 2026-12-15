@@ -1,7 +1,9 @@
 import asyncio
+import io
 import json
 import time
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import AsyncMock
 
 from websockets.asyncio.server import serve
@@ -14,7 +16,6 @@ def call(name, args, uid):
     return {"name": name, "arguments": json.dumps(args), "id": uid}
 
 
-intent = call("intension_output", {"intent": "Explore"}, "i")
 action = call("actions", {"kind": "tap", "key": "w"}, "a")
 
 
@@ -26,10 +27,10 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             header = await reader.readuntil(b"\r\n\r\n")
             size = int(header.lower().split(b"content-length: ")[1].splitlines()[0])
             requests.append((header, json.loads(await reader.readexactly(size))))
-            c = (intent, action)[len(requests) - 1]
+            c = action
             msg = {
                 "role": "assistant",
-                "content": None,
+                "content": "The door is locked.",
                 "tool_calls": [
                     {
                         "id": c["id"],
@@ -38,8 +39,19 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                     }
                 ],
             }
+            if len(requests) == 2:
+                msg = {"role": "assistant", "content": "Waiting for a key."}
             body = json.dumps(
-                {"choices": [{"finish_reason": "tool_calls", "message": msg}]}
+                {
+                    "choices": [
+                        {
+                            "finish_reason": "tool_calls"
+                            if len(requests) == 1
+                            else "stop",
+                            "message": msg,
+                        }
+                    ]
+                }
             ).encode()
             writer.write(
                 f"HTTP/1.1 200 OK\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode()
@@ -59,18 +71,24 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             loop.chunks.append(bytes(4800))
             loop.text("go")
             try:
-                await loop.decide()
+                with redirect_stdout(io.StringIO()) as terminal:
+                    await loop.decide()
+                    loop.text("What changed?")
+                    await loop.decide()
+                self.assertIn("Commentary: Waiting for a key.", terminal.getvalue())
             finally:
                 await api.close()
             self.assertIn(b"POST /v1/chat/completions ", requests[0][0])
             messages = requests[1][1]["messages"]
             self.assertEqual(messages[0]["content"], "prompt")
             self.assertEqual(
-                [x["type"] for x in messages[1]["content"]],
+                [x["type"] for x in requests[0][1]["messages"][1]["content"]],
                 ["text", "image_url", "input_audio"],
             )
-            self.assertEqual(messages[-1]["tool_call_id"], "i")
-            self.assertIn("simulated", api.history[-1][-1]["content"])
+            self.assertEqual(messages[-3]["content"], "The door is locked.")
+            self.assertEqual(messages[-2]["tool_call_id"], "a")
+            self.assertIn("simulated", messages[-2]["content"])
+            self.assertEqual(len(api.history[-1]), 2)
 
     async def test_ws(self):
         events = []
@@ -89,7 +107,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                             "name": c["name"],
                             "arguments": c["arguments"],
                         }
-                        for c in (intent, action)
+                        for c in (action,)
                     ]
                     await ws.send(
                         json.dumps(
@@ -113,7 +131,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             await api.close()
         self.assertEqual(events[2]["type"], "input_audio_buffer.commit")
         self.assertEqual(events[3]["item"]["content"][1]["type"], "input_image")
-        self.assertEqual([e["item"]["call_id"] for e in events[-2:]], ["i", "a"])
+        self.assertEqual(events[-1]["item"]["call_id"], "a")
         self.assertIn("simulated", events[-1]["item"]["output"])
 
     async def test_stale_and_interrupted(self):
@@ -126,29 +144,36 @@ class Tests(unittest.IsolatedAsyncioTestCase):
 
                 async def generate(loop=loop):
                     loop.text("new goal")
-                    return [intent, action]
+                    return [action]
 
                 api.generate.side_effect = generate
             else:
                 loop.latest = (time.monotonic() - 5, b"old")
-                api.generate.return_value = [intent, action]
+                api.generate.return_value = [action]
             await loop.decide()
             self.assertFalse(out)
             self.assertIn("expired", api.result.await_args.args[1])
 
-    async def test_gate(self):
+    async def test_direct_action_and_validation(self):
         out = []
-        sync = AsyncMock(return_value=False)
-        tools = Tools(out.append, sync)
+        tools = Tools(out.append)
+        self.assertEqual(list(tools.registry), ["actions"])
+        self.assertIn("executed", await tools.dispatch(action, lambda: True))
         for c in (
             action,
-            intent,
-            action,
             call("actions", {"kind": "click", "x": 2, "y": 0}, "b"),
+            call("commentary", {"text": "Go"}, "c"),
         ):
             self.assertIn("error", await tools.dispatch(c, lambda: True))
-        self.assertFalse(out)
-        sync.assert_awaited_once_with("Explore")
+        self.assertEqual(len(out), 1)
+
+    async def test_one_action_per_observation(self):
+        out = []
+        api = AsyncMock()
+        api.generate.return_value = [action, dict(action, id="second")]
+        await Loop(api, Tools(out.append), 5).decide()
+        self.assertEqual(len(out), 1)
+        self.assertIn("Only one action", api.result.await_args.args[1])
 
     async def test_latest_frame(self):
         api = AsyncMock()
@@ -192,13 +217,16 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 if "client_content" in event:
                     generating.set()
                 if "audio" in event.get("realtime_input", {}):
+                    await ws.send(
+                        '{"serverContent":{"outputTranscription":{"text":"Looking around."}}}'
+                    )
                     calls = [
                         {
                             "id": c["id"],
                             "name": c["name"],
                             "args": json.loads(c["arguments"]),
                         }
-                        for c in (intent, action)
+                        for c in (action,)
                     ]
                     await ws.send(json.dumps({"toolCall": {"functionCalls": calls}}))
                 if "tool_response" in event:
@@ -224,14 +252,21 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                         loop.text("go")
                         await generating.wait()
                         await api.video(time.monotonic(), b"second")
-                        await api.audio(bytes(1280))
-                        await done.wait()
+                        with redirect_stdout(io.StringIO()) as terminal:
+                            await api.audio(bytes(1280))
+                            await done.wait()
+                        self.assertIn(
+                            "Commentary: Looking around.\n", terminal.getvalue()
+                        )
                     finally:
                         for t in tasks:
                             t.cancel()
                         await asyncio.gather(*tasks, return_exceptions=True)
                         await api.close()
-        self.assertEqual(len(events[0]["setup"]["tools"][0]["functionDeclarations"]), 2)
+        self.assertEqual(
+            [d["name"] for d in events[0]["setup"]["tools"][0]["functionDeclarations"]],
+            ["actions"],
+        )
         self.assertIn("video", events[3]["realtime_input"])
         results = events[-1]["tool_response"]["functionResponses"]
         self.assertEqual(results[-1]["response"]["status"], "simulated")

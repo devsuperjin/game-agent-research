@@ -8,7 +8,12 @@ The harness observes the game through the video stream. When input execution
 is enabled, keyboard and mouse actions change the game, and the next frame
 feeds back into the harness.
 
-Dashed lines show planned integrations. During human takeover, the player
+The model can describe the situation and its next move in ordinary language.
+The terminal displays this commentary. Only an explicit `actions` call can
+operate the game. Neither output requires the other. Gemini Live keeps the
+conversation in the active session. Restarting the session loses that context.
+
+The dashed line shows a planned feature. During human takeover, the player
 would control the keyboard and mouse while the harness continues observing
 and suppresses agent actions.
 
@@ -76,15 +81,16 @@ clock starts on the first received event. These are client timestamps, not
 measurements of model compute time. Compare p50/p95 observation age and expired
 actions on the same game task before increasing the decision frequency.
 
-## Extensions
+## Tools and customization
+
+The only built-in tool is `actions`. Older prompts must remove the separate
+intent call. The previous approval callback has been removed. Review any
+custom execution policy before enabling real input.
 
 - Edit [system.txt](src/game_agent_harness/system.txt) or use `--prompt path/to/prompt.txt` to supply a different UTF-8 prompt.
-- `intension_output` takes `{"intent":"Explore the next room"}`. Configure
-  `Tools(synchronize=...)` with an async callback receiving the intent string.
-  Only an explicit True within two seconds approves the intent.
 - `actions` takes a single tap such as `{"kind":"tap","key":"w"}` or a mouse
   move or left click such as `{"kind":"click","x":0.5,"y":0.5}`. Coordinates
-  are normalized to the capture region. A valid intent is consumed once.
+  are normalized to the capture region.
 - Call `Tools.register(name, description, schema, handler)` before starting
   the session. Use an Arguments subclass and an async handler returning a JSON
   object. Keep handlers short because they run on the receive path.

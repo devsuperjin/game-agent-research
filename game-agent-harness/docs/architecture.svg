@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 400" width="1080" height="400">
   <title>Game agent feedback loop</title>
-  <desc>Video, audio, text and the system prompt enter the harness. Game frames return to the video input. A planned human override replaces agent commands before keyboard and mouse execution.</desc>
+  <desc>Video, audio, text and the system prompt enter the harness. The active session carries context between turns. Commentary goes to the terminal. Game frames return to the video input. A planned human override replaces agent commands before keyboard and mouse execution.</desc>
   <style>
     text { font-family: Arial, sans-serif; font-size: 17px; fill: #1f2937; text-anchor: middle }
     .label { font-size: 15px; fill: #475569 }
@@ -25,14 +25,16 @@
     <path d="M642 197H694"/>
     <path d="M850 197H896"/>
     <path d="M342 221V334H476"/>
+    <path d="M664 334H754"/>
     <g class="planned">
       <path d="M772 124V173"/>
-      <path d="M664 334H754"/>
-      <path d="M844 358V380H291V221"/>
+
+
     </g>
   </g>
   <text x="540" y="24" class="label">Feedback loop · updated game frames</text>
   <text x="430" y="89" class="label">WebSocket</text>
+  <text x="592" y="145" class="label">Session context</text>
   <rect x="20" y="76" width="166" height="48"/><text x="103" y="106">Video Stream</text>
   <rect x="20" y="154" width="166" height="48"/><text x="103" y="184">Audio Stream</text>
   <rect x="20" y="232" width="166" height="48"/><text x="103" y="262">Text Input</text>
@@ -45,6 +47,6 @@
   <text x="772" y="244" class="label">Keyboard / Mouse</text>
   <rect x="896" y="173" width="154" height="48"/>
   <text x="973" y="193">Game<tspan x="973" dy="19">Environment</tspan></text>
-  <rect x="476" y="310" width="188" height="48"/><text x="570" y="340">intension_output</text>
-  <rect x="754" y="310" width="180" height="48" class="planned"/><text x="844" y="340">Decision System</text>
+  <rect x="476" y="310" width="188" height="48"/><text x="570" y="340">Commentary</text>
+  <rect x="754" y="310" width="180" height="48" /><text x="844" y="340">Terminal</text>
 </svg>

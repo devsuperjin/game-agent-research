@@ -21,10 +21,6 @@ class Arguments(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
-class Intent(Arguments):
-    intent: str = Field(min_length=1, max_length=500, pattern=r"\S")
-
-
 class Action(Arguments):
     kind: Literal["tap", "move", "click"]
     key: Literal["w", "a", "s", "d", "up", "down", "left", "right", "space"] | None = (
@@ -42,15 +38,10 @@ class Action(Arguments):
 
 
 class Tools:
-    def __init__(self, execute=None, synchronize=None):
+    def __init__(self, execute=None):
         self.execute = execute
-        self.synchronize = synchronize
-        self.pending = None
         self.registry = {}
         self.seen = set()
-        self.register(
-            "intension_output", "Declare one goal before acting.", Intent, self.intent
-        )
         self.register(
             "actions",
             "Tap a key or move/left-click using normalized x,y from top left.",
@@ -73,24 +64,11 @@ class Tools:
             for name, (desc, schema, _) in self.registry.items()
         ]
 
-    async def intent(self, data):
-        self.pending = None
-        if self.synchronize:
-            async with asyncio.timeout(2):
-                if await self.synchronize(data.intent) is not True:
-                    return {"error": "Decision rejected"}
-        self.pending = (data.intent, time.monotonic())
-        return {"intent": data.intent}
-
     async def action(self, data):
-        pending, self.pending = self.pending, None
-        if not pending or time.monotonic() - pending[1] > 10:
-            return {"error": "Declare a fresh intent first"}
         if self.execute:
             self.execute(data)
         return {
             "status": "executed" if self.execute else "simulated",
-            "intent": pending[0],
         }
 
     async def dispatch(self, call, fresh):
@@ -107,7 +85,6 @@ class Tools:
                 raise ValueError("Observation expired")
             result = await handler(data)
         except (KeyError, ValueError, TypeError, RuntimeError, OSError) as exc:
-            self.pending = None
             result = {"error": str(exc)[:300] or type(exc).__name__}
         print(
             json.dumps(
@@ -206,36 +183,29 @@ class Loop:
         self.lines.clear()
         pcm = b"".join(self.chunks)
         self.chunks.clear()
-        self.tools.pending = None
 
         def fresh():
             return revision == self.revision and time.monotonic() - stamp <= self.ttl
 
         await self.api.observe(text, image, pcm)
         acted = False
-        for _ in range(2):
-            calls = await self.api.generate()
-            if not calls:
-                break
-            for call in calls:
-                if acted:
-                    output = json.dumps({"error": "Only one action per observation"})
-                else:
-                    output = await self.tools.dispatch(call, fresh)
-                    acted = call["name"] == "actions"
-                print(
-                    json.dumps(
-                        {
-                            "observation_ms": round((time.monotonic() - stamp) * 1000),
-                            "decision_ms": round((time.monotonic() - started) * 1000),
-                            "tool_id": call["id"],
-                        }
-                    ),
-                    flush=True,
-                )
-                await self.api.result(call, output)
-            if acted or not fresh() or not self.tools.pending:
-                break
+        for call in await self.api.generate():
+            if acted:
+                output = json.dumps({"error": "Only one action per observation"})
+            else:
+                output = await self.tools.dispatch(call, fresh)
+                acted = call["name"] == "actions"
+            print(
+                json.dumps(
+                    {
+                        "observation_ms": round((time.monotonic() - stamp) * 1000),
+                        "decision_ms": round((time.monotonic() - started) * 1000),
+                        "tool_id": call["id"],
+                    }
+                ),
+                flush=True,
+            )
+            await self.api.result(call, output)
 
     async def run(self, tick, region):
         previous = None

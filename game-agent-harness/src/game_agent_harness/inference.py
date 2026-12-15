@@ -71,7 +71,7 @@ class Chat:
         msg = choice["message"]
         self.history[-1].append(msg)
         if msg.get("content"):
-            print(msg["content"])
+            print("Commentary:", msg["content"], flush=True)
         return [
             {
                 "id": c["id"],
@@ -166,7 +166,7 @@ class Realtime:
                 )
             elif item["type"] == "message":
                 for part in item["content"]:
-                    print(part.get("text", ""))
+                    print("Commentary:", part.get("text", ""), flush=True)
         return calls
 
     async def result(self, call, output):
