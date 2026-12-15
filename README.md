@@ -2,7 +2,10 @@
 
 Can agents learn to work together in games and carry those skills into unfamiliar environments?
 
-![Four research stages from solo exploration through team coordination and real-time checkpoints to a warehouse simulation](assets/scenarios.svg)
+```mermaid
+flowchart LR
+    A[Single-player agent] --> B[Multi-agent cooperation] --> C[Real-time FPS] --> D[Real-world transfer]
+```
 
 This project uses games as repeatable experiments. The first question is whether an agent that sees only the screen can complete a task after the map changes. Later experiments ask what communication adds, how much delay a team can tolerate, and which skills survive a change of environment.
 
