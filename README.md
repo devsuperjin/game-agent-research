@@ -11,7 +11,7 @@ flowchart LR
 
 **How well can one agent choose its next action in a single-player game?**
 
-First, [choose a reproducible game task](https://github.com/devsuperjin/game-agent-research/issues/1). Then [compare the agent’s decisions with a simple rule-based strategy](https://github.com/devsuperjin/game-agent-research/issues/7). Both receive the same observations and use the same controls so we can isolate the effect of their choices. The [Python harness](game-harness/) supports simulated actions for this comparison.
+First, [choose a reproducible game task](https://github.com/devsuperjin/game-agent-research/issues/1). Then [compare the agent’s decisions with a simple rule-based strategy](https://github.com/devsuperjin/game-agent-research/issues/7). Both receive the same observations and use the same controls so we can isolate the effect of their choices. The [Python harness](game-agent-harness/) supports simulated actions for this comparison.
 
 [Research backlog](https://github.com/devsuperjin/game-agent-research/issues) · [Milestones](https://github.com/devsuperjin/game-agent-research/milestones) · [Propose an experiment](https://github.com/devsuperjin/game-agent-research/issues/new/choose)
 

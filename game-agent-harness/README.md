@@ -1,4 +1,4 @@
-# Game Harness
+# Game Agent Harness
 
 ## Architecture
 
@@ -22,7 +22,7 @@ Dashed arrows show the planned integration with an external decision system.
 
 ## Setup
 
-Run the commands below from the harness directory. From the repository root, run `cd game-harness` first.
+Run the commands below from the harness directory. From the repository root, run `cd game-agent-harness` first.
 
 - [Source](src/game_agent_harness/)
 - [System prompt](src/game_agent_harness/system.txt)
