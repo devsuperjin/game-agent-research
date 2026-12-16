@@ -9,7 +9,7 @@ is enabled, keyboard and mouse actions change the game, and the next frame
 feeds back into the harness.
 
 The model can describe the situation and its next move in ordinary language.
-The terminal displays this commentary. Only an explicit `actions` call can
+The terminal displays this commentary and [session memory](#visual-memory) keeps key moments. Only an explicit `actions` call can
 operate the game. Neither output requires the other. Gemini Live keeps the
 conversation in the active session. Restarting the session loses that context.
 
@@ -118,6 +118,50 @@ clock starts on the first received event. These are client timestamps, not
 measurements of model compute time. Compare p50/p95 observation age and expired
 actions on the same game task before increasing the decision frequency.
 
+## Visual memory
+
+The [memory module](src/game_agent_harness/memory/) adapts the
+[Lumine 2 SASH retention policy](../research/lumine-2.md#how-memory-stays-bounded)
+to completed decisions. A decision includes the input text, its JPEG when
+available, public commentary, tool arguments and actual results. Raw audio
+is excluded from local history. The system prompt stays outside both windows.
+
+| Option | Default | Behavior |
+| --- | --- | --- |
+| `--recent-frames` | 120 | Maximum recent decision turns. Each has at most one captured frame. |
+| `--episodes` | 15 | Oldest key moments leave first. |
+| `--memory-mode adaptive` | Enabled | Promote a turn with nonempty commentary and clear recent history. |
+| `--memory-mode instant` | Optional | Request silent actions and retain a rolling window without episodes. |
+
+For example, if the agent walks for five turns and then reports a locked
+door, only the sixth turn enters episodic memory. Its screenshot and input
+result stay together. The five earlier turns leave recent memory. The next
+silent turn starts a new sequence.
+
+Commentary is an observable substitute for Lumine 2's trained reasoning
+signal. At the window boundary the harness requests a factual update. If the
+model stays silent, it saves the boundary turn without inventing a description.
+A model that comments every turn will keep only the last 15 episodes at default
+settings. Put persistent goals in the system prompt. Individual instructions
+can age out of memory.
+
+### Provider behavior
+
+- **Chat** rebuilds each request from retained episodes, recent turns and the
+  current observation. Historical tool calls stay paired with their results.
+  Repeated JPEG uploads can increase latency and cost. Reduce both windows for
+  servers with smaller context or image limits.
+- **Gemini Live and Realtime** keep their own ongoing conversations. After
+  each interval of 120 completed turns (configurable with `--recent-frames`),
+  the next harness prompt refreshes the session with retained episode images
+  and labeled evidence. Gemini also uses native sliding-window compression.
+  A voice-only turn does not itself trigger a refresh. The client cannot
+  precisely evict remote history or manipulate the provider's GPU cache.
+
+The local windows count decisions, not incoming video frames or seconds.
+Gemini records the latest frame at prompt dispatch, or the first response
+event for a server-initiated turn. Local memory ends with the process.
+
 ## Tools and customization
 
 The only built-in tool is `actions`. Older prompts must remove the separate
@@ -182,7 +226,7 @@ uv run --locked game-harness --video none --provider realtime --base-url ws://12
 ```
 
 HTTP uses Chat Completions with tools, the latest JPEG and up to four seconds
-of WAV audio per observation. It retains three prior turns without their media.
+of WAV audio per observation. It replays retained visual turns without historical audio.
 WebSocket uses [OpenAI Realtime events](https://developers.openai.com/api/docs/guides/realtime-conversations)
 with continuous PCM and a still image per decision. Both use Return or
 `--tick` to request decisions. They require a server and model supporting the

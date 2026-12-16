@@ -6,6 +6,8 @@ from urllib.parse import urlencode
 
 from websockets.asyncio.client import connect
 
+from game_agent_harness.memory import Sash, Turn
+
 
 class Realtime:
     schemes = ("ws", "wss")
@@ -17,6 +19,7 @@ class Realtime:
         self.url = url.rstrip("/") + "/realtime?" + urlencode({"model": model})
         self.headers = headers
         self.samples = 0
+        self.memory = Sash()
 
     async def send(self, kind, **fields):
         await self.ws.send(json.dumps(dict(type=kind, **fields)))
@@ -60,7 +63,24 @@ class Realtime:
         if self.samples >= 2400:
             self.samples = 0
             await self.send("input_audio_buffer.commit")
-        parts = [{"type": "input_text", "text": text}]
+        self.turn = Turn(text, image)
+        parts = []
+        for episode in self.memory.refresh():
+            parts.append(
+                {
+                    "type": "input_text",
+                    "text": "Historical evidence only: " + episode.evidence(),
+                }
+            )
+            if episode.image:
+                parts.append(
+                    {
+                        "type": "input_image",
+                        "image_url": "data:image/jpeg;base64,"
+                        + b64encode(episode.image).decode("ascii"),
+                    }
+                )
+        parts.append({"type": "input_text", "text": self.memory.prompt(text)})
         if image:
             parts.append(
                 {
@@ -91,6 +111,7 @@ class Realtime:
                 )
             elif item["type"] == "message":
                 for part in item["content"]:
+                    self.turn.commentary += part.get("text", "")
                     print("Commentary:", part.get("text", ""), flush=True)
         return calls
 
@@ -103,6 +124,11 @@ class Realtime:
                 "output": output,
             },
         )
+
+        self.turn.record(call, output)
+
+    async def finish_turn(self):
+        self.memory.commit(self.turn)
 
     async def close(self):
         if hasattr(self, "ws"):

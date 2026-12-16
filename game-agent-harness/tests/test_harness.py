@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock
 from websockets.asyncio.server import serve
 
 from game_agent_harness.core.loop import Loop
+from game_agent_harness.memory import Sash
 from game_agent_harness.providers import Chat, Realtime
 from game_agent_harness.tools import Tools
 
@@ -89,7 +90,13 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(messages[-3]["content"], "The door is locked.")
             self.assertEqual(messages[-2]["tool_call_id"], "a")
             self.assertIn("simulated", messages[-2]["content"])
-            self.assertEqual(len(api.history[-1]), 2)
+            self.assertEqual(len(api.memory.episodes), 2)
+            self.assertEqual(
+                [part["type"] for part in messages[1]["content"]], ["text", "image_url"]
+            )
+            self.assertEqual(
+                messages[1]["content"][1], requests[0][1]["messages"][1]["content"][1]
+            )
 
     async def test_ws(self):
         events = []
@@ -130,6 +137,8 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             loop.latest = (time.monotonic(), b"frame")
             await loop.decide()
             await api.close()
+        self.assertEqual(api.memory.recent[0].image, b"frame")
+        self.assertEqual(api.memory.recent[0].results[0][0]["name"], "actions")
         self.assertEqual(events[2]["type"], "input_audio_buffer.commit")
         self.assertEqual(events[3]["item"]["content"][1]["type"], "input_image")
         self.assertEqual(events[-1]["item"]["call_id"], "a")
@@ -235,6 +244,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                     done.set()
 
         api = GeminiLive("gemini-4-live", "local-test")
+        api.memory = Sash(recent=1)
         tools = Tools()
         loop = Loop(api, tools, 5)
         async with serve(server, "127.0.0.1", 0) as srv:
@@ -256,9 +266,22 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                         with redirect_stdout(io.StringIO()) as terminal:
                             await api.audio(bytes(1280))
                             await done.wait()
+                            while api.busy:
+                                await asyncio.sleep(0.001)
+                            episode = api.memory.episodes[0]
+                            self.assertEqual(episode.image, b"first")
+                            self.assertEqual(episode.commentary, "Looking around.")
+                            self.assertEqual(episode.results[0][0]["name"], "actions")
                         self.assertIn(
                             "Commentary: Looking around.\n", terminal.getvalue()
                         )
+                        generating.clear()
+                        loop.text("continue")
+                        await generating.wait()
+                        replay = json.dumps(events[-1]["client_content"])
+                        self.assertIn("Looking around.", replay)
+                        self.assertIn("Zmlyc3Q=", replay)
+                        self.assertIn("c2Vjb25k", replay)
                     finally:
                         for t in tasks:
                             t.cancel()
@@ -269,5 +292,5 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             list(tools.registry),
         )
         self.assertIn("video", events[3]["realtime_input"])
-        results = events[-1]["tool_response"]["functionResponses"]
+        results = events[-2]["tool_response"]["functionResponses"]
         self.assertEqual(results[-1]["response"]["status"], "simulated")

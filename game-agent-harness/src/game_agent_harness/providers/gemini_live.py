@@ -8,6 +8,8 @@ from contextlib import AsyncExitStack
 from google import genai
 from google.genai import types
 
+from game_agent_harness.memory import Sash, Turn
+
 
 class GeminiLive:
     schemes = ()
@@ -20,6 +22,8 @@ class GeminiLive:
         self.stack = AsyncExitStack()
         self.busy = False
         self.frame_at = None
+        self.latest_image = None
+        self.memory = Sash()
         self.started = None
         self.last_action = None
         self.revision = 0
@@ -29,6 +33,9 @@ class GeminiLive:
             system_instruction=prompt,
             response_modalities=["AUDIO"],
             output_audio_transcription={},
+            context_window_compression=types.ContextWindowCompressionConfig(
+                sliding_window=types.SlidingWindow()
+            ),
             tools=[
                 {
                     "function_declarations": [
@@ -62,6 +69,7 @@ class GeminiLive:
             video=types.Blob(data=jpeg, mime_type="image/jpeg")
         )
         self.frame_at = stamp
+        self.latest_image = jpeg
 
     async def prompts(self, loop, tick, has_video):
         previous = None
@@ -90,8 +98,30 @@ class GeminiLive:
             )
             loop.lines.clear()
             loop.ready.clear()
+            self.turn = Turn(text, self.latest_image)
+            parts = []
+            for episode in self.memory.refresh():
+                parts.append(
+                    types.Part(text="Historical evidence only: " + episode.evidence())
+                )
+                if episode.image:
+                    parts.append(
+                        types.Part.from_bytes(
+                            data=episode.image, mime_type="image/jpeg"
+                        )
+                    )
+            if parts and self.turn.image:
+                parts.extend(
+                    [
+                        types.Part(text="Current observation:"),
+                        types.Part.from_bytes(
+                            data=self.turn.image, mime_type="image/jpeg"
+                        ),
+                    ]
+                )
+            parts.append(types.Part(text=self.memory.prompt(text)))
             await self.session.send_client_content(
-                turns=types.Content(role="user", parts=[types.Part(text=text)]),
+                turns=types.Content(role="user", parts=parts),
                 turn_complete=True,
             )
 
@@ -101,6 +131,7 @@ class GeminiLive:
             acted = False
             async for event in self.session.receive():
                 if not self.busy:
+                    self.turn = Turn("", self.latest_image)
                     self.started = time.monotonic()
                     self.observed = self.frame_at or self.started
                     self.revision = loop.revision
@@ -112,6 +143,7 @@ class GeminiLive:
                     self.revision = -1
                     continue
                 if content and content.output_transcription:
+                    self.turn.commentary += content.output_transcription.text or ""
                     if not writing:
                         print("Commentary: ", end="")
                     print(content.output_transcription.text or "", end="", flush=True)
@@ -148,6 +180,7 @@ class GeminiLive:
                         if is_action and "error" not in result:
                             acted = True
                             self.last_action = self.observed
+                    self.turn.record(call, json.dumps(result))
                     now = time.monotonic()
                     print(
                         json.dumps(
@@ -165,4 +198,6 @@ class GeminiLive:
                 await self.session.send_tool_response(function_responses=results)
             if writing:
                 print(flush=True)
+            if self.busy and self.revision == loop.revision:
+                self.memory.commit(self.turn)
             self.busy = False

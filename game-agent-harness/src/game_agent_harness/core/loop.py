@@ -90,6 +90,9 @@ class Loop:
             )
             await self.api.result(call, output)
 
+        if revision == self.revision:
+            await self.api.finish_turn()
+
     async def run(self, tick, has_video):
         previous = None
         due = time.monotonic() + tick

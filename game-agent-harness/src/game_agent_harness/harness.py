@@ -7,6 +7,7 @@ from pathlib import Path
 from game_agent_harness.core.desktop import desktop
 from game_agent_harness.core.loop import Loop
 from game_agent_harness.core.prompt import load_prompt
+from game_agent_harness.memory import Sash
 from game_agent_harness.providers import PROVIDERS, create_provider, session
 from game_agent_harness.tools import Tools
 from game_agent_harness.video import video_source
@@ -31,6 +32,9 @@ async def main():
         metavar="SOURCE",
         help="screen (default, primary display), none, camera:INDEX, file path or stream URL",
     )
+    p.add_argument("--recent-frames", type=int, default=120)
+    p.add_argument("--episodes", type=int, default=15)
+    p.add_argument("--memory-mode", choices=("adaptive", "instant"), default="adaptive")
     p.add_argument("--mic", action="store_true")
     p.add_argument("--fps", type=float, default=5)
     p.add_argument(
@@ -52,7 +56,11 @@ async def main():
         p.error("Execution requires a region")
     try:
         prompt = load_prompt(args.prompt)
+        memory = Sash(
+            args.recent_frames, args.episodes, instant=args.memory_mode == "instant"
+        )
         api = create_provider(args.provider, args.base_url, args.model)
+        api.memory = memory
         fps = min(args.fps, api.live_fps) if api.live_fps else args.fps
         frames = video_source(args.video, args.region, fps)
     except (ValueError, OSError) as exc:
