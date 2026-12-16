@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock
 from websockets.asyncio.server import serve
 
 from game_agent_harness.core.loop import Loop
-from game_agent_harness.memory import Sash
+from game_agent_harness.core.memory import Sash
 from game_agent_harness.providers import Chat, Realtime
 from game_agent_harness.tools import Tools
 

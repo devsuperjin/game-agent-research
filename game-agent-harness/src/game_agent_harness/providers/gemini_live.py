@@ -8,7 +8,7 @@ from contextlib import AsyncExitStack
 from google import genai
 from google.genai import types
 
-from game_agent_harness.memory import Sash, Turn
+from game_agent_harness.core.memory import Sash, Turn
 
 
 class GeminiLive:

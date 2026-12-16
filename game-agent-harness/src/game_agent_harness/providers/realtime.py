@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from websockets.asyncio.client import connect
 
-from game_agent_harness.memory import Sash, Turn
+from game_agent_harness.core.memory import Sash, Turn
 
 
 class Realtime:

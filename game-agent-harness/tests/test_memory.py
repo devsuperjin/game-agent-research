@@ -1,14 +1,49 @@
 import asyncio
 import json
+import tempfile
 import unittest
+from contextlib import chdir
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 from game_agent_harness.core.loop import Loop
-from game_agent_harness.memory import Sash, Turn
+from game_agent_harness.core.memory import Sash, Turn
 from game_agent_harness.providers import GeminiLive, Realtime
 
 
 class MemoryTests(unittest.TestCase):
+    def test_session_json_cache(self):
+        with tempfile.TemporaryDirectory() as folder, chdir(folder):
+            memory = Sash(3, 1)
+            directory = memory.start_cache()
+            self.assertEqual(directory.parent, Path.cwd() / ".runtime" / "sessions")
+            self.assertNotEqual(directory, Sash().start_cache())
+            memory.commit(Turn("go", b"old"))
+            turn = Turn("go", b"frame", "Door open")
+            turn.record({"name": "actions", "arguments": "{}"}, "simulated")
+            memory.commit(turn)
+            files = list(directory.iterdir())
+            self.assertEqual(len(files), 1)
+            data = json.loads(files[0].read_text())
+            self.assertEqual(data["window"], "episode")
+            self.assertEqual(data["image_jpeg_base64"], "ZnJhbWU=")
+            self.assertEqual(data["tools"][0]["output"], "simulated")
+            memory.commit(Turn("wait", None))
+            self.assertTrue(files[0].exists())
+            memory.commit(Turn("go", None, "Entered"))
+            self.assertEqual([p.name for p in directory.iterdir()], ["00000004.json"])
+
+    def test_rolling_cache(self):
+        with tempfile.TemporaryDirectory() as folder, chdir(folder):
+            memory = Sash(2, instant=True)
+            directory = memory.start_cache()
+            for i in range(4):
+                memory.commit(Turn(str(i), None))
+            self.assertEqual(
+                sorted(json.loads(p.read_text())["turn"] for p in directory.iterdir()),
+                [3, 4],
+            )
+
     def test_promotion_and_sliding_retention(self):
         memory = Sash()
         for n in range(16):

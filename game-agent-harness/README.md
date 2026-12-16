@@ -120,7 +120,7 @@ actions on the same game task before increasing the decision frequency.
 
 ## Visual memory
 
-The [memory module](src/game_agent_harness/memory/) adapts the
+The [memory module](src/game_agent_harness/core/memory.py) adapts the
 [Lumine 2 SASH retention policy](../research/lumine-2.md#how-memory-stays-bounded)
 to completed decisions. A decision includes the input text, its JPEG when
 available, public commentary, tool arguments and actual results. Raw audio
@@ -160,7 +160,20 @@ can age out of memory.
 
 The local windows count decisions, not incoming video frames or seconds.
 Gemini records the latest frame at prompt dispatch, or the first response
-event for a server-initiated turn. Local memory ends with the process.
+event for a server-initiated turn. The active context ends with the process.
+
+### Local session cache
+
+Each CLI session writes one JSON file per retained decision under
+`.runtime/sessions/<session-id>/` in the launch directory. The terminal prints
+the path at startup. Each numbered file contains the window, input text,
+commentary, tool calls and results, and an optional Base64 JPEG. The cache
+excludes raw microphone audio and provider credentials. Screenshots and text
+can contain sensitive data. Base64 is not encryption.
+
+Eviction removes the corresponding JSON files. Retained files remain after
+exit for inspection. New sessions start empty. Delete old session directories
+when no longer needed. Git ignores `.runtime/`.
 
 ## Tools and customization
 

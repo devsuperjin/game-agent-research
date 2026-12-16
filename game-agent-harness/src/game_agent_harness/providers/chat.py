@@ -6,7 +6,7 @@ from base64 import b64encode
 
 import httpx
 
-from game_agent_harness.memory import Sash, Turn
+from game_agent_harness.core.memory import Sash, Turn
 
 
 def wav(pcm):

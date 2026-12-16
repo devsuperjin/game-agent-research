@@ -6,8 +6,8 @@ from pathlib import Path
 
 from game_agent_harness.core.desktop import desktop
 from game_agent_harness.core.loop import Loop
+from game_agent_harness.core.memory import Sash
 from game_agent_harness.core.prompt import load_prompt
-from game_agent_harness.memory import Sash
 from game_agent_harness.providers import PROVIDERS, create_provider, session
 from game_agent_harness.tools import Tools
 from game_agent_harness.video import video_source
@@ -67,6 +67,7 @@ async def main():
         p.error(str(exc))
     tools = Tools(desktop(args.execute_app, args.region) if args.execute_app else None)
     async with session(api, prompt, tools):
+        print(f"Session cache: {memory.start_cache()}", flush=True)
         loop = Loop(api, tools, args.ttl)
         print("Real input enabled" if tools.execute else "Simulation only", flush=True)
         if args.video == "screen" and not args.region:
