@@ -91,9 +91,39 @@ custom execution policy before enabling real input.
 - `actions` takes a single tap such as `{"kind":"tap","key":"w"}` or a mouse
   move or left click such as `{"kind":"click","x":0.5,"y":0.5}`. Coordinates
   are normalized to the capture region.
-- Call `Tools.register(name, description, schema, handler)` before starting
-  the session. Use an Arguments subclass and an async handler returning a JSON
-  object. Keep handlers short because they run on the receive path.
+
+### Add a tool
+
+Create a Python module directly under [tools/](src/game_agent_harness/tools/).
+For example, save the following as `tools/echo.py` and restart the harness.
+
+```python
+from . import Arguments, tool
+
+
+class EchoArgs(Arguments):
+    message: str
+
+
+@tool(EchoArgs)
+async def echo(data: EchoArgs):
+    """Return a message to verify tool connectivity."""
+    return {"message": data.message}
+```
+
+At startup, each session scans public Python modules in this package in
+filename order. The function name becomes the tool name, the docstring
+describes it, and the argument model supplies the JSON schema. All backends
+receive the same declarations. Duplicate names fail startup. Imported
+functions, undecorated helpers, subpackages and files starting with
+`_` are skipped. Only install trusted modules because importing runs Python code.
+
+Return a JSON object. Keep handlers short because the receiver awaits each
+call. For input tools, follow [actions.py](src/game_agent_harness/tools/actions.py)
+and use `@tool(MyArgs, action=True)`. The keyword-only `execute` callback
+belongs to the current session and is absent from the model schema. It is
+`None` during simulation. All action tools share the one-action limit.
+Regular tools can still run after an action.
 
 ## Other inference servers
 

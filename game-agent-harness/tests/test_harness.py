@@ -157,7 +157,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
     async def test_direct_action_and_validation(self):
         out = []
         tools = Tools(out.append)
-        self.assertEqual(list(tools.registry), ["actions"])
+        self.assertIn("actions", tools.registry)
         self.assertIn("executed", await tools.dispatch(action, lambda: True))
         for c in (
             action,
@@ -265,7 +265,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                         await api.close()
         self.assertEqual(
             [d["name"] for d in events[0]["setup"]["tools"][0]["functionDeclarations"]],
-            ["actions"],
+            list(tools.registry),
         )
         self.assertIn("video", events[3]["realtime_input"])
         results = events[-1]["tool_response"]["functionResponses"]

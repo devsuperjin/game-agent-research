@@ -95,6 +95,7 @@ class GeminiLive:
     async def receive(self, loop, region):
         while True:
             writing = False
+            acted = False
             async for event in self.session.receive():
                 if not self.busy:
                     self.started = time.monotonic()
@@ -124,13 +125,7 @@ class GeminiLive:
                         self.revision == loop.revision
                         and not loop.ready.is_set()
                         and time.monotonic() - self.observed <= loop.ttl
-                        and (
-                            not region
-                            or (
-                                self.frame_at is not None
-                                and self.observed != self.last_action
-                            )
-                        )
+                        and (not region or self.frame_at is not None)
                     )
 
                 results = []
@@ -140,9 +135,16 @@ class GeminiLive:
                         "name": fc.name,
                         "arguments": json.dumps(fc.args),
                     }
-                    result = json.loads(await loop.tools.dispatch(call, fresh))
-                    if fc.name == "actions" and "status" in result:
-                        self.last_action = self.observed
+                    is_action = fc.name in loop.tools.action_names
+                    if is_action and (
+                        acted or (region and self.observed == self.last_action)
+                    ):
+                        result = {"error": "Only one action per observation"}
+                    else:
+                        result = json.loads(await loop.tools.dispatch(call, fresh))
+                        if is_action and "error" not in result:
+                            acted = True
+                            self.last_action = self.observed
                     now = time.monotonic()
                     print(
                         json.dumps(

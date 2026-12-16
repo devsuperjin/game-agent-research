@@ -9,90 +9,10 @@ import sys
 import time
 from collections import deque
 from pathlib import Path
-from typing import Literal
-
-from pydantic import BaseModel, ConfigDict, Field
 
 from game_agent_harness.gemini_live import GeminiLive
 from game_agent_harness.inference import Chat, Realtime
-
-
-class Arguments(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-
-class Action(Arguments):
-    kind: Literal["tap", "move", "click"]
-    key: Literal["w", "a", "s", "d", "up", "down", "left", "right", "space"] | None = (
-        None
-    )
-    x: float | None = Field(None, ge=0, le=1)
-    y: float | None = Field(None, ge=0, le=1)
-
-    def model_post_init(self, context):
-        if self.kind == "tap":
-            if not self.key or self.x is not None or self.y is not None:
-                raise ValueError("Tap needs only a key")
-        elif self.key is not None or self.x is None or self.y is None:
-            raise ValueError("Mouse needs only x and y")
-
-
-class Tools:
-    def __init__(self, execute=None):
-        self.execute = execute
-        self.registry = {}
-        self.seen = set()
-        self.register(
-            "actions",
-            "Tap a key or move/left-click using normalized x,y from top left.",
-            Action,
-            self.action,
-        )
-
-    def register(self, name, description, schema, handler):
-        if name in self.registry:
-            raise ValueError(name)
-        self.registry[name] = description, schema, handler
-
-    def declarations(self):
-        return [
-            {
-                "name": name,
-                "description": desc,
-                "parameters": schema.model_json_schema(),
-            }
-            for name, (desc, schema, _) in self.registry.items()
-        ]
-
-    async def action(self, data):
-        if self.execute:
-            self.execute(data)
-        return {
-            "status": "executed" if self.execute else "simulated",
-        }
-
-    async def dispatch(self, call, fresh):
-        try:
-            if not call["id"]:
-                raise ValueError("Missing tool call ID")
-            else:
-                if call["id"] in self.seen:
-                    raise ValueError("Duplicate call")
-                self.seen.add(call["id"])
-            _, schema, handler = self.registry[call["name"]]
-            data = schema.model_validate_json(call["arguments"])
-            if not fresh():
-                raise ValueError("Observation expired")
-            result = await handler(data)
-        except (KeyError, ValueError, TypeError, RuntimeError, OSError) as exc:
-            result = {"error": str(exc)[:300] or type(exc).__name__}
-        print(
-            json.dumps(
-                {"tool": call["name"], "args": call["arguments"], "result": result}
-            ),
-            flush=True,
-        )
-        return json.dumps(result)
+from game_agent_harness.tools import Tools
 
 
 def desktop(app, region):
@@ -190,11 +110,12 @@ class Loop:
         await self.api.observe(text, image, pcm)
         acted = False
         for call in await self.api.generate():
-            if acted:
+            is_action = call["name"] in self.tools.action_names
+            if acted and is_action:
                 output = json.dumps({"error": "Only one action per observation"})
             else:
                 output = await self.tools.dispatch(call, fresh)
-                acted = call["name"] == "actions"
+                acted |= is_action
             print(
                 json.dumps(
                     {
