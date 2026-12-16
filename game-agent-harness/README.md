@@ -27,7 +27,7 @@ Run the commands below from the harness directory. From the repository root, run
 - [Providers and session setup](src/game_agent_harness/providers/)
 - [Prompt loader](src/game_agent_harness/core/prompt.py) and [default prompt](src/game_agent_harness/system.txt)
 - [Desktop input](src/game_agent_harness/core/desktop.py)
-- [Tests](tests/)
+- [Tests](src/tests/)
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/concepts/projects/sync/).
 The checked-in lockfile covers the CLI, optional desktop dependencies and dev tools.
@@ -250,7 +250,7 @@ use different capabilities and are not interchangeable with this WebSocket proto
 ## Offline checks
 
 ```sh
-uv run --locked python -m unittest
+uv run --locked python -m unittest discover -s src/tests
 uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```

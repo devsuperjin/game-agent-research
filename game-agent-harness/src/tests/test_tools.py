@@ -15,7 +15,7 @@ class DiscoveryTests(unittest.IsolatedAsyncioTestCase):
         self.enterContext(
             patch.object(tools, "__path__", [*tools.__path__, str(self.folder)])
         )
-        readme = (Path(__file__).parents[1] / "README.md").read_text()
+        readme = (Path(__file__).parents[2] / "README.md").read_text()
         self.example = (
             readme.split("### Add a tool")[1].split("```python\n")[1].split("```")[0]
         )
