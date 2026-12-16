@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="310" viewBox="0 0 1040 310" role="img">
+  <title>SIMA 2 architecture</title>
+  <desc>Instructions and visual history guide a trained model. Its parser routes dialogue to the player and action sequences to the game.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#526477"/>
+    </marker>
+  </defs>
+  <style>
+    text {font-family:Arial,sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}
+    .sub {font-size:15px;fill:#475569}
+    .edge {fill:none;stroke:#526477;stroke-width:1.7;marker-end:url(#arrow)}
+  </style>
+  <rect width="1040" height="310" fill="white" rx="10"/>
+  <rect x="28" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="112" y="164">Game frames</text><text class="sub" x="112" y="186">720p RGB</text>
+  <rect x="232" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="316" y="164">Context</text><text class="sub" x="316" y="186">Recent history</text>
+  <path class="edge" d="M196 167H232"/>
+  <rect x="436" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="520" y="164">Gemini Flash-Lite</text><text class="sub" x="520" y="186">Game fine-tuning</text>
+  <path class="edge" d="M400 167H436"/>
+  <rect x="640" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="724" y="164">Output parser</text><text class="sub" x="724" y="186">Structured text</text>
+  <path class="edge" d="M604 167H640"/>
+  <rect x="844" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="928" y="164">Game controls</text><text class="sub" x="928" y="186">Keyboard + mouse</text>
+  <path class="edge" d="M808 167H844"/>
+  <rect x="214" y="21" width="204" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="316" y="50">Player instruction</text><text class="sub" x="316" y="72">Current goal</text>
+  <rect x="620" y="21" width="208" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="724" y="50">Dialogue</text><text class="sub" x="724" y="72">Shown to the player</text>
+  <path class="edge" d="M316 85V135"/>
+  <path class="edge" d="M724 135V85"/>
+  <path class="edge" d="M928 199V253H112V199"/>
+  <text class="sub" x="520" y="281">The next observation reflects the actions applied to the game.</text>
+</svg>

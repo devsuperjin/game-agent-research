@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="310" viewBox="0 0 1040 310" role="img">
+  <title>Lumine 2 architecture</title>
+  <desc>The client sends frames at 5 Hz. The server retains recent and episodic history and returns a 200 ms plan with six keyboard states.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#526477"/>
+    </marker>
+  </defs>
+  <style>
+    text {font-family:Arial,sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}
+    .sub {font-size:15px;fill:#475569}
+    .edge {fill:none;stroke:#526477;stroke-width:1.7;marker-end:url(#arrow)}
+  </style>
+  <rect width="1040" height="310" fill="white" rx="10"/>
+  <rect x="28" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="112" y="164">Game client</text><text class="sub" x="112" y="186">720p at 5 Hz</text>
+  <rect x="232" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="316" y="164">HTTP request</text><text class="sub" x="316" y="186">Prompt + JPEG</text>
+  <path class="edge" d="M196 167H232"/>
+  <rect x="436" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="520" y="164">SASH server</text><text class="sub" x="520" y="186">Qwen3.5-9B</text>
+  <path class="edge" d="M400 167H436"/>
+  <rect x="640" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="724" y="164">Action plan</text><text class="sub" x="724" y="186">200 ms per plan</text>
+  <path class="edge" d="M604 167H640"/>
+  <rect x="844" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="928" y="164">Input executor</text><text class="sub" x="928" y="186">30 Hz key updates</text>
+  <path class="edge" d="M808 167H844"/>
+  <rect x="228" y="21" width="260" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="358" y="50">Recent history</text><text class="sub" x="358" y="72">Up to 120 frame–action pairs</text>
+  <rect x="533" y="21" width="298" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="682" y="50">Episodic history</text><text class="sub" x="682" y="72">Up to 15 image–thought–action sets</text>
+  <path class="edge" d="M413 85V110H475V135"/>
+  <path class="edge" d="M495 135V99H455V85"/>
+  <path class="edge" d="M627 85V110H565V135"/>
+  <path class="edge" d="M545 135V99H584V85"/>
+  <path class="edge" d="M928 199V253H112V199"/>
+  <text class="sub" x="520" y="281">The client captures the next frame while the current plan runs.</text>
+</svg>

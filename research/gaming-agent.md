@@ -6,6 +6,8 @@ GamingAgent provides a way to measure what a harness contributes while keeping t
 
 ## Architecture
 
+![A benchmark runner compares the same model with and without perception and memory support. The evaluator records transitions and rewards.](diagrams/gaming-agent.svg)
+
 The benchmark wraps games behind a Gym-style interaction interface. A runner obtains observations, requests a decision, applies the chosen action and records the new state and reward. The repository exposes baseline and assisted evaluation through the harness mode flag.
 
 The paper varies perceptual support and memory. Perceptual support can turn spatial evidence into a representation the model can use more reliably. Transient memory retains recent transitions. Reflection extracts lessons from earlier attempts. The authors report different effects across games, including benefits from perception in Sokoban and memory in 2048. Some results use few runs, so the reported improvements should be tested again on our task.

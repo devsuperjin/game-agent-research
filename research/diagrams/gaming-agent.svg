@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="310" viewBox="0 0 1040 310" role="img">
+  <title>GamingAgent architecture</title>
+  <desc>A benchmark runner compares the same model with and without perception and memory support. The evaluator records transitions and rewards.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#526477"/>
+    </marker>
+  </defs>
+  <style>
+    text {font-family:Arial,sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}
+    .sub {font-size:15px;fill:#475569}
+    .edge {fill:none;stroke:#526477;stroke-width:1.7;marker-end:url(#arrow)}
+  </style>
+  <rect width="1040" height="310" fill="white" rx="10"/>
+  <rect x="28" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="112" y="164">Game</text><text class="sub" x="112" y="186">Gym-style interface</text>
+  <rect x="232" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="316" y="164">Observation</text><text class="sub" x="316" y="186">Current game state</text>
+  <path class="edge" d="M196 167H232"/>
+  <rect x="436" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="520" y="164">Harness</text><text class="sub" x="520" y="186">Optional support</text>
+  <path class="edge" d="M400 167H436"/>
+  <rect x="640" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="724" y="164">Model</text><text class="sub" x="724" y="186">Choose a move</text>
+  <path class="edge" d="M604 167H640"/>
+  <rect x="844" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="928" y="164">Runner</text><text class="sub" x="928" y="186">Apply action</text>
+  <path class="edge" d="M808 167H844"/>
+  <rect x="207" y="21" width="206" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="310" y="50">Perception</text><text class="sub" x="310" y="72">Spatial description</text>
+  <rect x="433" y="21" width="212" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="539" y="50">Memory</text><text class="sub" x="539" y="72">History and reflection</text>
+  <rect x="797" y="21" width="222" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="908" y="50">Evaluation log</text><text class="sub" x="908" y="72">Transitions and rewards</text>
+  <path class="edge" d="M310 85V109H470V135"/>
+  <path class="edge" d="M539 85V135"/>
+  <path class="edge" d="M928 135V85"/>
+  <path class="edge" d="M928 199V253H112V199"/>
+  <text class="sub" x="520" y="281">The environment advances one step. Baseline runs bypass the optional support.</text>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="310" viewBox="0 0 1040 310" role="img">
+  <title>Cradle architecture</title>
+  <desc>The agent gathers evidence, reflects on outcomes, selects a task, retrieves skills and plans input. Memory connects these steps.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#526477"/>
+    </marker>
+  </defs>
+  <style>
+    text {font-family:Arial,sans-serif;font-size:18px;fill:#1f2937;text-anchor:middle}
+    .sub {font-size:15px;fill:#475569}
+    .edge {fill:none;stroke:#526477;stroke-width:1.7;marker-end:url(#arrow)}
+  </style>
+  <rect width="1040" height="310" fill="white" rx="10"/>
+  <rect x="28" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="112" y="164">Gather evidence</text><text class="sub" x="112" y="186">Screen observations</text>
+  <rect x="232" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="316" y="164">Reflect</text><text class="sub" x="316" y="186">Check last result</text>
+  <path class="edge" d="M196 167H232"/>
+  <rect x="436" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="520" y="164">Infer task</text><text class="sub" x="520" y="186">Select next goal</text>
+  <path class="edge" d="M400 167H436"/>
+  <rect x="640" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="724" y="164">Curate skills</text><text class="sub" x="724" y="186">Retrieve or revise</text>
+  <path class="edge" d="M604 167H640"/>
+  <rect x="844" y="135" width="168" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="928" y="164">Plan and act</text><text class="sub" x="928" y="186">Execute skills</text>
+  <path class="edge" d="M808 167H844"/>
+  <rect x="137" y="21" width="766" height="64" rx="7" fill="#f6f8fa" stroke="#94a3b8"/>
+  <text x="520" y="50">Memory</text><text class="sub" x="520" y="72">Episodic history and reusable procedures</text>
+  <path class="edge" d="M112 135V104H180V85"/>
+  <path class="edge" d="M316 85V135"/>
+  <path class="edge" d="M520 85V135"/>
+  <path class="edge" d="M724 85V135"/>
+  <path class="edge" d="M928 135V104H860V85"/>
+  <path class="edge" d="M928 199V253H112V199"/>
+  <text class="sub" x="520" y="281">New screenshots show whether the previous action achieved its goal.</text>
+</svg>

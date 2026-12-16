@@ -6,6 +6,8 @@ Cradle makes the result of the previous action an input to the next plan. This i
 
 ## Architecture
 
+![The agent gathers evidence, reflects on outcomes, selects a task, retrieves skills and plans input. Memory connects these steps.](diagrams/cradle.svg)
+
 The original case study divides the loop into six cooperating modules. Information gathering extracts relevant evidence from the screen. Self-reflection compares the outcome with the last plan. Task inference decides what to attempt next. Skill curation retrieves, revises or creates reusable procedures. Action planning selects and parameterizes those procedures. Memory supports the other modules across iterations.
 
 For example, if a menu stays open after a selection, a controller can compare successive screenshots, reconsider which screen is active and choose a different interaction. The repository also includes per-game configurations, resources and composite skills. The original RDR2 study and later multi-game code cover different scopes.

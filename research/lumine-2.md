@@ -4,7 +4,11 @@
 
 Lumine 2 makes a useful distinction between how often a game is observed, how often the model is queried and how often the keyboard state can change. Its server retains the history that makes a single-frame request meaningful.
 
-## Follow one frame
+## Architecture
+
+![The client sends frames at 5 Hz. The server retains recent and episodic history and returns a 200 ms plan with six keyboard states.](diagrams/lumine-2.svg)
+
+### Follow one frame
 
 1. The [client loop](https://github.com/LumineResearch/Lumine2/blob/main/client/lumine2_client/run.py) captures a frame and schedules inference separately from action execution. The next observation can be processed while a previous action is playing out.
 2. The client sends a system prompt and the current JPEG to [POST /v1/chat/completions](https://github.com/LumineResearch/Lumine2/blob/main/server/docs/API.md). The server owns one session, ignores earlier submitted turns and rejects concurrent requests with HTTP 409. Changing the system prompt, resetting or exceeding the default 10-second idle timeout starts fresh.

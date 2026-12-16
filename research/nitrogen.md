@@ -6,6 +6,8 @@ NitroGen studies how much control a model can learn when the visible scene alrea
 
 ## Architecture
 
+![Training uses footage paired with gamepad inputs. At inference one frame conditions a transformer that predicts 16 controller steps.](diagrams/nitrogen.svg)
+
 Training pairs gameplay footage with controller inputs recovered from visible gamepad overlays. The project reports about 40,000 hours from over 1,000 games. This is training coverage, not a count of games completed.
 
 A 256 × 256 RGB frame passes through SigLIP 2. A diffusion transformer attends to the visual features and generates 16 future gamepad actions using flow matching. The published policy uses one context frame and removes the language and state encoders from its GR00T-derived design. Sixteen predicted steps describe a sequence length, not a measured frequency.
