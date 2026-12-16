@@ -29,6 +29,9 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
                 headers = api.client.headers if cls is Chat else api.headers
                 self.assertNotIn("Authorization", headers)
                 await api.close()
+        api = create_provider("chat", "http://localhost:8000/v1", "mock", timeout=90)
+        self.assertEqual(api.client.timeout.read, 90)
+        await api.close()
 
     def test_invalid_configuration(self):
         with patch.dict(os.environ, {}, clear=True):

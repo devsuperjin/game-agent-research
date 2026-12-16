@@ -11,8 +11,8 @@ from game_agent_harness.video import Frames
 
 
 class Loop:
-    def __init__(self, api, tools, ttl):
-        self.api, self.tools, self.ttl = api, tools, ttl
+    def __init__(self, api, tools, ttl, timeout=30):
+        self.api, self.tools, self.ttl, self.timeout = api, tools, ttl, timeout
         self.latest = None
         self.video_ended = False
         self.chunks = deque(maxlen=100)
@@ -112,7 +112,7 @@ class Loop:
                 await asyncio.sleep(0.01)
             previous = self.latest[0] if self.latest else None
             due = time.monotonic() + tick
-            async with asyncio.timeout(30):
+            async with asyncio.timeout(self.timeout):
                 await self.decide()
 
     async def console(self):

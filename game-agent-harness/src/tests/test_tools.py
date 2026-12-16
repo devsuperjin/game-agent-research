@@ -1,3 +1,4 @@
+import asyncio
 import json
 import sys
 import tempfile
@@ -76,3 +77,16 @@ async def idle(data, *, execute):
         self.assertEqual(out, ["idle"])
         self.assertIn("Only one action", api.result.await_args_list[1].args[1])
         self.assertEqual(json.loads(api.result.await_args.args[1]), {"message": "ok"})
+
+    async def test_async_execution(self):
+        seen = []
+
+        async def execute(data):
+            await asyncio.sleep(0)
+            seen.append(data.kind)
+
+        registry = tools.Tools(execute)
+        action = {"name": "actions", "arguments": '{"kind":"tap","key":"w"}', "id": "1"}
+        result = await registry.dispatch(action, lambda: True)
+        self.assertEqual(json.loads(result), {"status": "executed"})
+        self.assertEqual(seen, ["tap"])

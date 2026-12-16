@@ -1,4 +1,4 @@
-"""Run with Python 3 and Tkinter. Pass a board seed as the first argument."""
+"""Run with PySide6. Pass a board seed as the first argument."""
 
 import random
 import sys
@@ -50,20 +50,19 @@ class Board:
 
 
 def main(seed):
-    import tkinter as tk
-
-    root = tk.Tk()
-    root.title("Minesweeper")
-    root.resizable(False, False)
-    root.configure(bg="#f6f8fa", padx=16, pady=14)
-    header = tk.Label(root, bg="#f6f8fa", fg="#182b41", font=("Helvetica", 15, "bold"))
-    header.pack(anchor="w", pady=(0, 10))
-    tile = 40
-    canvas = tk.Canvas(
-        root, width=SIZE * tile, height=SIZE * tile, highlightthickness=0
+    from PySide6.QtCore import QRect, Qt
+    from PySide6.QtGui import QColor, QFont, QPainter
+    from PySide6.QtWidgets import (
+        QApplication,
+        QHBoxLayout,
+        QLabel,
+        QPushButton,
+        QVBoxLayout,
+        QWidget,
     )
-    canvas.pack()
-    colors = [
+
+    tile = 40
+    number_colors = [
         "",
         "#2165be",
         "#14744c",
@@ -74,62 +73,117 @@ def main(seed):
         "#172638",
         "#64748b",
     ]
-    board = Board(seed)
 
-    def draw():
-        canvas.delete("all")
-        title = {"playing": "Minesweeper", "won": "You won", "lost": "Game over"}
-        header.config(
-            text=f"{title[board.status]}    ·    Seed {seed}    ·    Flags {len(board.flags)}/{MINES}"
-        )
-        for cell in sorted(CELLS):
-            row, col = divmod(cell, SIZE)
-            x, y = col * tile, row * tile
-            bg, fg, label = "#435c78", "white", ""
-            if cell in board.visible:
-                count = board.visible[cell]
-                bg, fg, label = "#e3eaf1", colors[count] or bg, str(count or "")
-            elif board.status == "lost" and cell in board.mines:
-                bg, label = "#c44237", "*"
-            elif cell in board.flags:
-                fg, label = "#ffdc84", "F"
-            elif cell == CENTER and not board.visible:
-                bg, label = "#187568", "+"
-            canvas.create_rectangle(
-                x, y, x + tile, y + tile, fill=bg, outline="#f6f8fa"
+    class BoardWidget(QWidget):
+        def __init__(self, click):
+            super().__init__()
+            self.board = None
+            self.click = click
+            self.setFixedSize(SIZE * tile, SIZE * tile)
+
+        def paintEvent(self, event):
+            painter = QPainter(self)
+            board = self.board
+            painter.setFont(QFont("Helvetica", 18, QFont.Weight.Bold))
+            for cell in sorted(CELLS):
+                row, col = divmod(cell, SIZE)
+                x, y = col * tile, row * tile
+                bg, fg, label = "#435c78", "white", ""
+                if cell in board.visible:
+                    count = board.visible[cell]
+                    bg, fg, label = "#e3eaf1", number_colors[count] or bg, str(count or "")
+                elif board.status == "lost" and cell in board.mines:
+                    bg, label = "#c44237", "*"
+                elif cell in board.flags:
+                    fg, label = "#ffdc84", "F"
+                elif cell == CENTER and not board.visible:
+                    bg, label = "#187568", "+"
+                painter.fillRect(x, y, tile, tile, QColor(bg))
+                painter.setPen(QColor("#f6f8fa"))
+                painter.drawRect(x, y, tile - 1, tile - 1)
+                if label:
+                    painter.setPen(QColor(fg))
+                    painter.drawText(
+                        QRect(x, y, tile, tile),
+                        Qt.AlignmentFlag.AlignCenter,
+                        label,
+                    )
+            painter.end()
+
+        def mousePressEvent(self, event):
+            if self.board is None:
+                return
+            x, y = int(event.position().x()), int(event.position().y())
+            if not (0 <= x < SIZE * tile and 0 <= y < SIZE * tile):
+                return
+            button = event.button()
+            flag = button == Qt.MouseButton.RightButton or (
+                button == Qt.MouseButton.LeftButton
+                and event.modifiers() & Qt.KeyboardModifier.ControlModifier
             )
-            canvas.create_text(
-                x + tile // 2,
-                y + tile // 2,
-                text=label,
-                fill=fg,
-                font=("Helvetica", 18, "bold"),
+            if button in (
+                Qt.MouseButton.LeftButton,
+                Qt.MouseButton.RightButton,
+                Qt.MouseButton.MiddleButton,
+            ):
+                self.click(y // tile * SIZE + x // tile, flag)
+
+    class Window(QWidget):
+        def __init__(self, initial_seed):
+            super().__init__()
+            self.seed = initial_seed
+            self.board = Board(initial_seed)
+            self.setWindowTitle("Minesweeper")
+            self.setStyleSheet("QWidget { background: #f6f8fa; }")
+            self.header = QLabel()
+            self.header.setFont(QFont("Helvetica", 15, QFont.Weight.Bold))
+            self.header.setStyleSheet("color: #182b41;")
+            self.board_view = BoardWidget(self.click)
+            self.board_view.board = self.board
+            footer = QLabel(
+                "Start on +    ·    Click to reveal    ·    Right-click to flag"
             )
+            footer.setStyleSheet("color: #435c78;")
+            retry = QPushButton("Retry")
+            retry.clicked.connect(lambda: self.restart(False))
+            next_board = QPushButton("Next board")
+            next_board.clicked.connect(lambda: self.restart(True))
+            buttons = QHBoxLayout()
+            buttons.addWidget(retry)
+            buttons.addStretch()
+            buttons.addWidget(next_board)
+            layout = QVBoxLayout(self)
+            layout.setContentsMargins(16, 14, 16, 14)
+            layout.addWidget(self.header)
+            layout.addWidget(self.board_view)
+            layout.addWidget(footer)
+            layout.addLayout(buttons)
+            layout.setSizeConstraint(layout.SizeConstraint.SetFixedSize)
+            self.draw()
 
-    def click(event, flag=False):
-        if 0 <= event.x < SIZE * tile and 0 <= event.y < SIZE * tile:
-            board.play(event.y // tile * SIZE + event.x // tile, flag)
-            draw()
+        def click(self, cell, flag):
+            if self.board.status == "playing":
+                self.board.play(cell, flag)
+                self.draw()
 
-    def restart(next_board=False):
-        nonlocal seed, board
-        seed += int(next_board)
-        board = Board(seed)
-        draw()
+        def restart(self, next_board):
+            self.seed += int(next_board)
+            self.board = Board(self.seed)
+            self.board_view.board = self.board
+            self.draw()
 
-    canvas.bind("<Button-1>", click)
-    for button in ("<Button-2>", "<Button-3>", "<Control-Button-1>"):
-        canvas.bind(button, lambda event: click(event, True))
-    tk.Label(
-        root,
-        text="Start on +    ·    Click to reveal    ·    Right-click to flag",
-        bg="#f6f8fa",
-        fg="#435c78",
-    ).pack(pady=10)
-    tk.Button(root, text="Retry", command=restart).pack(side="left")
-    tk.Button(root, text="Next board", command=lambda: restart(True)).pack(side="right")
-    draw()
-    root.mainloop()
+        def draw(self):
+            title = {"playing": "Minesweeper", "won": "You won", "lost": "Game over"}
+            self.header.setText(
+                f"{title[self.board.status]}    ·    Seed {self.seed}"
+                f"    ·    Flags {len(self.board.flags)}/{MINES}"
+            )
+            self.board_view.update()
+
+    app = QApplication(sys.argv)
+    window = Window(seed)
+    window.show()
+    sys.exit(app.exec())
 
 
 if __name__ == "__main__":

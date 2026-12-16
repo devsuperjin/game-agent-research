@@ -26,7 +26,7 @@ Run the commands below from the harness directory. From the repository root, run
 - [Video sources](src/game_agent_harness/video/)
 - [Providers and session setup](src/game_agent_harness/providers/)
 - [Prompt loader](src/game_agent_harness/core/prompt.py) and [default prompt](src/game_agent_harness/system.txt)
-- [Desktop input](src/game_agent_harness/core/desktop.py)
+- [Desktop input](src/game_agent_harness/core/desktop/__init__.py)
 - [Tests](src/tests/)
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/concepts/projects/sync/).
@@ -69,6 +69,43 @@ checks the frontmost application's bundle ID before each action. This check
 does not isolate windows or prevent focus races. Keep the rectangle inside
 the game. Stop the process before switching applications.
 
+## Run on Linux
+
+The desktop extra installs `pynput` and `python-xlib` for X11 input. The dry run
+and options are the same as on macOS. `--execute-app` accepts the title or
+WM_CLASS of the active X11 window:
+
+```sh
+uv sync --locked --extra desktop
+uv run --locked --extra desktop game-harness \
+  --video x11 --region 100 100 960 540 --execute-app Minesweeper
+```
+
+On Wayland, `--video screen` cannot read the desktop and returns black frames.
+`--video x11` captures the chosen rectangle from the X11 window that covers it.
+The frontmost-window check and region limits apply as on macOS.
+
+To capture and control a native Wayland window on GNOME, use `--video wayland`
+with an explicit region. It calls Mutter's RemoteDesktop and ScreenCast D-Bus
+APIs directly, captures the region through PipeWire with `gst-launch-1.0`, and
+sends pointer and keyboard events through the same session. The `desktop` extra
+is not required for Wayland capture or input.
+
+```sh
+uv run --locked game-harness \
+  --video wayland --region 100 100 960 540 --execute-app Minesweeper \
+  --provider chat --base-url http://127.0.0.1:8080/v1 --model my-model
+```
+
+The `--region` coordinates use the pixels of Mutter's monitor ScreenCast stream;
+on scaled displays they can differ from logical desktop coordinates. This source
+requires GNOME/Mutter and `gst-launch-1.0` on PATH. Frames are produced when the
+region changes, and the harness repeats the latest frame at `--fps` while the
+region is unchanged. Native Wayland does not expose a foreground-window query
+to this harness, so `--execute-app` enables input without checking the named
+application. Keep the game focused and stop the process before switching
+windows.
+
 ## Video inputs
 
 Choose one source per session. Append the options below to `uv run --locked game-harness`.
@@ -77,6 +114,8 @@ Choose one source per session. Append the options below to `uv run --locked game
 | --- | --- |
 | Primary display (default) | `--video screen` |
 | Desktop rectangle | `--region 100 100 960 540` |
+| X11 window rectangle (Linux) | `--video x11 --region 100 100 960 540` |
+| Native Wayland rectangle (GNOME) | `--video wayland --region 100 100 960 540` |
 | macOS camera via AVFoundation | `--video camera:0` |
 | Recorded video at playback speed | `--video ./sample.mp4` |
 | Network input | `--video rtsp://localhost:8554/game` |
@@ -86,7 +125,11 @@ Camera, file and network sources require the `ffmpeg` executable on PATH
 (`brew install ffmpeg` on macOS). Use trusted sources. HTTP(S), RTSP and RTMP
 support depends on the installed FFmpeg build. These inputs are video-only.
 Use `--mic` with the desktop extra for independent microphone input.
-Only screen capture with an explicit region allows `--execute-app`.
+Only screen, x11 or wayland capture with an explicit region allows
+`--execute-app`. The x11 source needs the desktop extra and reads pixels from
+the X11 window covering the region. The wayland source requires GNOME/Mutter
+and the `gst-launch-1.0` executable on PATH and captures the chosen screen-cast
+pixel rectangle.
 
 Use `--fps` to limit sampling (default 5, capped at 1 for Gemini Live).
 Use `--tick 2` for periodic decisions. At end of video, use `/quit` to
@@ -237,6 +280,9 @@ selected server expects a bearer token. Use TLS outside localhost.
 uv run --locked game-harness --video none --provider chat --base-url http://127.0.0.1:8000/v1 --model my-model
 uv run --locked game-harness --video none --provider realtime --base-url ws://127.0.0.1:8000/v1 --model my-model
 ```
+
+Use `--timeout` to raise the HTTP response and per-decision timeout for a slow
+local server (default 30 seconds).
 
 HTTP uses Chat Completions with tools, the latest JPEG and up to four seconds
 of WAV audio per observation. It replays retained visual turns without historical audio.

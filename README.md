@@ -22,12 +22,12 @@ All Python projects use [uv](https://docs.astral.sh/uv/) with a local
 corresponding project directory.
 
 - [Game Agent Harness](game-agent-harness/) runs the agent.
-- [Minesweeper](games/minesweeper/src/minesweeper.py) is a standalone Tkinter game.
+- [Minesweeper](games/minesweeper/src/minesweeper.py) is a standalone PySide6 game.
 - [Experiment log](experiments/) tracks our test results and reproduction steps.
 
 ### Play Minesweeper
 
-From the repository root, run the following commands on a desktop with Tk support.
+From the repository root, run the following commands on a desktop with PySide6 support.
 
 ```sh
 cd games/minesweeper

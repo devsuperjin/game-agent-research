@@ -8,6 +8,7 @@ from game_agent_harness.core.desktop import desktop
 from game_agent_harness.core.loop import Loop
 from game_agent_harness.core.memory import Sash
 from game_agent_harness.core.prompt import load_prompt
+from game_agent_harness.core.wayland import Wayland
 from game_agent_harness.providers import PROVIDERS, create_provider, session
 from game_agent_harness.tools import Tools
 from game_agent_harness.video import video_source
@@ -30,7 +31,7 @@ async def main():
         "--video",
         default="screen",
         metavar="SOURCE",
-        help="screen (default, primary display), none, camera:INDEX, file path or stream URL",
+        help="screen (default, primary display), x11, wayland, none, camera:INDEX, file path or stream URL",
     )
     p.add_argument("--recent-frames", type=int, default=120)
     p.add_argument("--episodes", type=int, default=15)
@@ -46,36 +47,70 @@ async def main():
     p.add_argument(
         "--ttl", type=float, default=3, help="Maximum observation age in seconds"
     )
-    p.add_argument("--execute-app", help="Enable real input for a macOS game bundle ID")
+    p.add_argument(
+        "--timeout",
+        type=float,
+        default=30,
+        help="Seconds to wait for an HTTP model response",
+    )
+    p.add_argument(
+        "--execute-app",
+        help="Enable real input for a macOS bundle ID or Linux window title (unchecked on Wayland)",
+    )
     args = p.parse_args()
-    if not 0 < args.fps <= 60 or not 0 <= args.tick <= 60 or not 0 < args.ttl <= 60:
+    if not 0 < args.fps <= 60 or not 0 <= args.tick <= 60 or args.ttl <= 0:
         p.error("Invalid fps, tick or ttl")
+    if args.timeout <= 0:
+        p.error("Timeout must be positive")
     if args.region and min(args.region[2:]) <= 0:
         p.error("Region dimensions must be positive")
     if args.execute_app and not args.region:
         p.error("Execution requires a region")
+    if args.video == "wayland" and not args.region:
+        p.error("--video wayland requires --region")
+    wayland = None
     try:
-        prompt = load_prompt(args.prompt)
-        memory = Sash(
-            args.recent_frames, args.episodes, instant=args.memory_mode == "instant"
-        )
-        api = create_provider(args.provider, args.base_url, args.model)
-        api.memory = memory
-        fps = min(args.fps, api.live_fps) if api.live_fps else args.fps
-        frames = video_source(args.video, args.region, fps)
-    except (ValueError, OSError) as exc:
-        p.error(str(exc))
-    tools = Tools(desktop(args.execute_app, args.region) if args.execute_app else None)
-    async with session(api, prompt, tools):
-        print(f"Session cache: {memory.start_cache()}", flush=True)
-        loop = Loop(api, tools, args.ttl)
-        print("Real input enabled" if tools.execute else "Simulation only", flush=True)
-        if args.video == "screen" and not args.region:
+        try:
+            prompt = load_prompt(args.prompt)
+            memory = Sash(
+                args.recent_frames, args.episodes, instant=args.memory_mode == "instant"
+            )
+            api = create_provider(
+                args.provider, args.base_url, args.model, args.timeout
+            )
+            api.memory = memory
+            fps = min(args.fps, api.live_fps) if api.live_fps else args.fps
+            if args.video == "wayland":
+                wayland = await Wayland.open(args.region)
+            frames = video_source(args.video, args.region, fps, wayland)
+            tools = Tools(
+                desktop(args.execute_app, args.region, wayland)
+                if args.execute_app
+                else None
+            )
+        except (ValueError, OSError, RuntimeError) as exc:
+            p.error(str(exc))
+        async with session(api, prompt, tools):
+            print(f"Session cache: {memory.start_cache()}", flush=True)
+            loop = Loop(api, tools, args.ttl, args.timeout)
             print(
-                "Sharing the primary display. Use --region to crop or --video none for text only.",
+                "Real input enabled" if tools.execute else "Simulation only",
                 flush=True,
             )
-        await loop.serve(frames, args.tick, args.mic)
+            if args.video == "screen" and not args.region:
+                print(
+                    "Sharing the primary display. Use --region to crop or --video none for text only.",
+                    flush=True,
+                )
+            if wayland and args.execute_app:
+                print(
+                    "Wayland cannot verify the foreground window. Keep the game focused.",
+                    flush=True,
+                )
+            await loop.serve(frames, args.tick, args.mic)
+    finally:
+        if wayland is not None:
+            await wayland.close()
 
 
 def cli():

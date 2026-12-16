@@ -12,7 +12,7 @@ from .realtime import Realtime
 PROVIDERS = {"gemini-live": GeminiLive, "chat": Chat, "realtime": Realtime}
 
 
-def create_provider(name=None, base_url=None, model=None):
+def create_provider(name=None, base_url=None, model=None, timeout=30):
     if name is None:
         if base_url is None:
             name = "gemini-live"
@@ -44,7 +44,10 @@ def create_provider(name=None, base_url=None, model=None):
             f"{name} requires a base URL using {' or '.join(provider.schemes)} without a query or fragment"
         )
     key = os.getenv("HARNESS_API_KEY")
-    return provider(base_url, model, {"Authorization": "Bearer " + key} if key else {})
+    headers = {"Authorization": "Bearer " + key} if key else {}
+    if provider is Chat:
+        return provider(base_url, model, headers, timeout)
+    return provider(base_url, model, headers)
 
 
 @asynccontextmanager

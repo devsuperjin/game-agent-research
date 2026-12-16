@@ -22,7 +22,7 @@ test screen perception, physical input or inference latency.
 ## Reproduce
 
 Run from the repository root. The test uses the harness environment and imports
-the same board implementation as the Tkinter game.
+the same board implementation as the PySide6 game.
 
 [Rule-based runner](src/minesweeper_rules.py)
 

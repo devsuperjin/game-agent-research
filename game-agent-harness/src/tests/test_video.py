@@ -6,6 +6,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from PIL import Image
@@ -36,6 +37,16 @@ class VideoTests(unittest.IsolatedAsyncioTestCase):
         for source in ["none", "camera:0", "rtsp://localhost/test"]:
             with self.assertRaisesRegex(ValueError, "region"):
                 video_source(source, [0, 0, 10, 10], 5)
+        with self.assertRaisesRegex(ValueError, "region"):
+            video_source("x11", None, 5)
+        with self.assertRaisesRegex(ValueError, "region"):
+            video_source("wayland", None, 5)
+        with self.assertRaisesRegex(ValueError, "Wayland session"):
+            video_source("wayland", [0, 0, 10, 10], 5)
+        session = SimpleNamespace(frames=lambda fps: ("frames", fps))
+        self.assertEqual(
+            video_source("wayland", [0, 0, 10, 10], 5, session), ("frames", 5)
+        )
         with self.assertRaises(ValueError):
             video_source("camera:abc", None, 5)
         with patch("game_agent_harness.video.decoded_frames") as decode:
@@ -43,6 +54,14 @@ class VideoTests(unittest.IsolatedAsyncioTestCase):
             decode.assert_called_with(["-f", "avfoundation", "-i", "0:none"], 1)
             video_source("rtsp://localhost/test", None, 3)
             decode.assert_called_with(["-i", "rtsp://localhost/test"], 3)
+
+    async def test_x11_window(self):
+        with patch("game_agent_harness.video.x11.frame", return_value=b"jpeg") as frame:
+            frames = video_source("x11", [1, 2, 8, 6], 5)
+            _, jpeg = await anext(frames)
+            await frames.aclose()
+        frame.assert_called_with([1, 2, 8, 6])
+        self.assertEqual(jpeg, b"jpeg")
 
     async def test_gemini_drops_bursts(self):
         async def frames():

@@ -23,9 +23,12 @@ class Chat:
     stream_audio = False
     rate = 24000
 
-    def __init__(self, url, model, headers):
+    def __init__(self, url, model, headers, timeout=30):
         self.client = httpx.AsyncClient(
-            base_url=url.rstrip("/") + "/", headers=headers, trust_env=False, timeout=30
+            base_url=url.rstrip("/") + "/",
+            headers=headers,
+            trust_env=False,
+            timeout=timeout,
         )
         self.model = model
         self.memory = Sash()

@@ -1,5 +1,6 @@
 """Keyboard and mouse input for a single observation."""
 
+import inspect
 from typing import Literal
 
 from pydantic import Field
@@ -28,5 +29,7 @@ async def actions(data: Action, *, execute):
     """Tap a key or move/left-click using normalized x,y from top left."""
     if execute is None:
         return {"status": "simulated"}
-    execute(data)
+    result = execute(data)
+    if inspect.isawaitable(result):
+        await result
     return {"status": "executed"}

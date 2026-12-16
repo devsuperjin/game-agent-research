@@ -185,6 +185,19 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(out), 1)
         self.assertIn("Only one action", api.result.await_args.args[1])
 
+    async def test_decision_timeout(self):
+        api = AsyncMock()
+
+        async def slow():
+            await asyncio.sleep(1)
+
+        api.generate.side_effect = slow
+        loop = Loop(api, Tools(), 5, timeout=0.01)
+        loop.latest = (time.monotonic(), b"frame")
+        loop.text("go")
+        with self.assertRaises(TimeoutError):
+            await loop.run(0, True)
+
     async def test_latest_frame(self):
         api = AsyncMock()
         loop = Loop(api, Tools(), 1)
