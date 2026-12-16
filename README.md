@@ -15,6 +15,30 @@ First, [choose a reproducible game task](https://github.com/devsuperjin/game-age
 
 [Research backlog](https://github.com/devsuperjin/game-agent-research/issues) · [Milestones](https://github.com/devsuperjin/game-agent-research/milestones) · [Propose an experiment](https://github.com/devsuperjin/game-agent-research/issues/new/choose)
 
+## Games and experiments
+
+All Python projects use [uv](https://docs.astral.sh/uv/) with a local
+`pyproject.toml`, `.python-version` and `uv.lock`. Run commands from the
+corresponding project directory.
+
+- [Game Agent Harness](game-agent-harness/) runs the agent.
+- [Minesweeper](games/minesweeper/minesweeper.py) is a standalone Tkinter game.
+- [Experiment log](experiments/) tracks our test results and reproduction steps.
+
+### Play Minesweeper
+
+From the repository root, run the following commands on a desktop with Tk support.
+
+```sh
+cd games/minesweeper
+uv run --locked python minesweeper.py 0
+```
+
+Change the optional seed to replay another layout. The center and its neighbors
+are always safe. Click the green plus to start. Left-click to reveal a cell and
+right-click or Control-click to flag it. **Retry** repeats the layout and
+**Next board** advances the seed. Reveal all 71 safe cells to win.
+
 ## Architecture research
 
 These notes compare five published systems with our [current harness](game-agent-harness/README.md#architecture). The comparisons are based on published evidence. The proposed experiments have not been run.
@@ -29,7 +53,7 @@ These notes compare five published systems with our [current harness](game-agent
 
 ## Roadmap
 
-Each stage has a question that could change the direction of the project. All four are proposals. No results have been established yet.
+Each stage has a question that could change the direction of the project. The first stage has an offline rule-based baseline. Model evaluation is pending.
 
 | Stage | Experiment | Evidence for moving forward |
 | --- | --- | --- |
@@ -53,7 +77,7 @@ The long-term research question includes high-stakes settings such as defense. T
 
 1. Pick a milestone and open one issue per question. Check the backlog for duplicates first.
 2. Before running anything, record the baseline, held-out cases, budget and decision threshold. Use only authorized environments and data.
-3. Keep progress in the issue. Save reproducible findings in a pull request under `reports/`, including negative results. Link the issue with `Closes #N`.
+3. Keep progress in the issue. Save reproducible findings in a pull request under `experiments/`, including negative results. Link the issue with `Closes #N`.
 4. Close a milestone after summarizing what the evidence supports and whether to advance, repeat or stop. The completion percentage measures closed work, not scientific confidence.
 
 The README holds the research direction. Issues own work status. Reports preserve evidence.
