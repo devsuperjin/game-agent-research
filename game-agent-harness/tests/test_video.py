@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 from PIL import Image
 
 from game_agent_harness.core.loop import Loop
-from game_agent_harness.gemini_live import GeminiLive
+from game_agent_harness.providers import GeminiLive
 from game_agent_harness.video import video_source
 
 
@@ -49,7 +49,7 @@ class VideoTests(unittest.IsolatedAsyncioTestCase):
             for data in (b"first", b"second"):
                 yield time.monotonic(), data
 
-        api = AsyncMock(spec=GeminiLive)
+        api = AsyncMock(spec=GeminiLive, live_fps=1)
         await Loop(api, None, 3).video(frames())
         api.video.assert_awaited_once()
         self.assertEqual(api.video.await_args.args[1], b"first")
@@ -64,7 +64,7 @@ class VideoTests(unittest.IsolatedAsyncioTestCase):
             finally:
                 closed.set()
 
-        loop = Loop(AsyncMock(), None, 1)
+        loop = Loop(AsyncMock(live_fps=None), None, 1)
 
         async def console():
             while not loop.latest:

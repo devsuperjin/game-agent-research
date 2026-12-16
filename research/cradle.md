@@ -14,7 +14,7 @@ For example, if a menu stays open after a selection, a controller can compare su
 
 ## Difference from our harness
 
-Our [executor](../game-agent-harness/src/game_agent_harness/harness.py) reports whether an input was simulated or dispatched. A dispatched click may miss a button. Our [prompt](../game-agent-harness/src/game_agent_harness/system.txt) asks the model to wait for visual evidence, but there is no independent outcome check. Our action schema also deliberately limits what the model can execute. Cradle uses executable skills and more explicit planning stages.
+Our [executor](../game-agent-harness/src/game_agent_harness/core/desktop.py) reports whether an input was simulated or dispatched. A dispatched click may miss a button. Our [prompt](../game-agent-harness/src/game_agent_harness/system.txt) asks the model to wait for visual evidence, but there is no independent outcome check. Our action schema also deliberately limits what the model can execute. Cradle uses executable skills and more explicit planning stages.
 
 The useful first comparison is the outcome check. Adding a complete skill library would also change the action space, and extra model calls could increase observation age.
 

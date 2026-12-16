@@ -2,49 +2,26 @@
 
 import argparse
 import asyncio
-import os
 from pathlib import Path
 
+from game_agent_harness.core.desktop import desktop
 from game_agent_harness.core.loop import Loop
-from game_agent_harness.gemini_live import GeminiLive
-from game_agent_harness.inference import Chat, Realtime
+from game_agent_harness.core.prompt import load_prompt
+from game_agent_harness.providers import PROVIDERS, create_provider, session
 from game_agent_harness.tools import Tools
 from game_agent_harness.video import video_source
 
 
-def desktop(app, region):
-    from AppKit import NSWorkspace
-    from pynput import keyboard, mouse
-
-    kb, pointer = keyboard.Controller(), mouse.Controller()
-    left, top, width, height = region
-
-    def execute(action):
-        if (
-            NSWorkspace.sharedWorkspace().frontmostApplication().bundleIdentifier()
-            != app
-        ):
-            raise RuntimeError("Game is not in focus")
-        if action.kind == "tap":
-            kb.tap(getattr(keyboard.Key, action.key, action.key))
-        else:
-            pointer.position = (
-                left + round(action.x * (width - 1)),
-                top + round(action.y * (height - 1)),
-            )
-            if action.kind == "click":
-                pointer.click(mouse.Button.left)
-
-    return execute
-
-
 async def main():
     p = argparse.ArgumentParser()
+    p.add_argument(
+        "--provider",
+        choices=PROVIDERS,
+        help="Default: Gemini Live, or infer the protocol from --base-url",
+    )
     p.add_argument("--base-url", help="HTTP(S) or WS(S) API root including /v1")
     p.add_argument("--model")
-    p.add_argument(
-        "--prompt", type=Path, default=Path(__file__).with_name("system.txt")
-    )
+    p.add_argument("--prompt", type=Path, help="Override the bundled system prompt")
     p.add_argument(
         "--region", type=int, nargs=4, metavar=("LEFT", "TOP", "WIDTH", "HEIGHT")
     )
@@ -74,34 +51,15 @@ async def main():
     if args.execute_app and not args.region:
         p.error("Execution requires a region")
     try:
-        fps = min(args.fps, 1) if not args.base_url else args.fps
+        prompt = load_prompt(args.prompt)
+        api = create_provider(args.provider, args.base_url, args.model)
+        fps = min(args.fps, api.live_fps) if api.live_fps else args.fps
         frames = video_source(args.video, args.region, fps)
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         p.error(str(exc))
-    if not args.base_url:
-        if not os.getenv("GEMINI_API_KEY"):
-            p.error("Set GEMINI_API_KEY or supply --base-url and --model")
-        api = GeminiLive(args.model or "gemini-4-live", os.environ["GEMINI_API_KEY"])
-    elif not args.model:
-        p.error("--base-url requires --model")
-    elif args.base_url.startswith(("ws://", "wss://")):
-        backend = Realtime
-    elif args.base_url.startswith(("http://", "https://")):
-        backend = Chat
-    else:
-        p.error("Expected an HTTP or WebSocket URL")
     tools = Tools(desktop(args.execute_app, args.region) if args.execute_app else None)
-    if args.base_url:
-        key = os.getenv("HARNESS_API_KEY")
-        api = backend(
-            args.base_url, args.model, {"Authorization": "Bearer " + key} if key else {}
-        )
-    loop = Loop(api, tools, args.ttl)
-    try:
-        async with asyncio.timeout(15):
-            await api.start(
-                args.prompt.read_text(encoding="utf-8"), tools.declarations()
-            )
+    async with session(api, prompt, tools):
+        loop = Loop(api, tools, args.ttl)
         print("Real input enabled" if tools.execute else "Simulation only", flush=True)
         if args.video == "screen" and not args.region:
             print(
@@ -109,8 +67,6 @@ async def main():
                 flush=True,
             )
         await loop.serve(frames, args.tick, args.mic)
-    finally:
-        await api.close()
 
 
 def cli():

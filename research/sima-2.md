@@ -21,7 +21,7 @@ The authors mix gameplay demonstrations with general Gemini data during supervis
 | Conversation | Model selects output modalities | Terminal shows a transcript. Only the actions tool executes input |
 | Experience | Training pipeline plus recent history | Active session context, lost on restart |
 
-See our [prompt](../game-agent-harness/src/game_agent_harness/system.txt) and [Live receiver](../game-agent-harness/src/game_agent_harness/gemini_live.py). The shared Gemini name does not establish equivalent gameplay ability.
+See our [prompt](../game-agent-harness/src/game_agent_harness/system.txt) and [Live receiver](../game-agent-harness/src/game_agent_harness/providers/gemini_live.py). The shared Gemini name does not establish equivalent gameplay ability.
 
 ## Proposed experiment
 

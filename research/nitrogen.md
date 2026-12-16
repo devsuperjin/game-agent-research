@@ -14,7 +14,7 @@ A 256 × 256 RGB frame passes through SigLIP 2. A diffusion transformer attends 
 
 ## Difference from our harness
 
-Our [inference adapters](../game-agent-harness/src/game_agent_harness/inference.py) accept a language goal and return explicit tool calls. Our [action schema](../game-agent-harness/src/game_agent_harness/tools/actions.py) models individual keyboard and pointer events. NitroGen directly predicts controller states, including continuous values. Translating its output into individual key taps would discard timing and analog information.
+Our [inference adapters](../game-agent-harness/src/game_agent_harness/providers/) accept a language goal and return explicit tool calls. Our [action schema](../game-agent-harness/src/game_agent_harness/tools/actions.py) models individual keyboard and pointer events. NitroGen directly predicts controller states, including continuous values. Translating its output into individual key taps would discard timing and analog information.
 
 A gamepad adapter would solve only the execution part. If the same screen allows either collecting an item or leaving the room, the published policy lacks an input for selecting between those goals. Connecting a planner would require a tested conditioning or policy-selection mechanism.
 

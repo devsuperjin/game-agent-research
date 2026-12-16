@@ -21,10 +21,12 @@ and suppresses agent actions.
 
 Run the commands below from the harness directory. From the repository root, run `cd game-agent-harness` first.
 
-- [CLI and session setup](src/game_agent_harness/harness.py)
+- [CLI](src/game_agent_harness/harness.py)
 - [Decision loop and task lifecycle](src/game_agent_harness/core/loop.py)
 - [Video sources](src/game_agent_harness/video/)
-- [System prompt](src/game_agent_harness/system.txt)
+- [Providers and session setup](src/game_agent_harness/providers/)
+- [Prompt loader](src/game_agent_harness/core/prompt.py) and [default prompt](src/game_agent_harness/system.txt)
+- [Desktop input](src/game_agent_harness/core/desktop.py)
 - [Tests](tests/)
 
 Use Python 3.12 and [uv](https://docs.astral.sh/uv/concepts/projects/sync/).
@@ -160,14 +162,23 @@ belongs to the current session and is absent from the model schema. It is
 `None` during simulation. All action tools share the one-action limit.
 Regular tools can still run after an action.
 
-## Other inference servers
+## Providers
 
-Specify both flags to bypass Gemini. Set `HARNESS_API_KEY` only when the
+The CLI selects a provider from the URL unless you set `--provider`.
+An explicit choice must match the endpoint. Custom endpoints require `--model`.
+
+| Provider | Automatic selection | Media handling |
+| --- | --- | --- |
+| [gemini-live](src/game_agent_harness/providers/gemini_live.py) | No base URL | Continuous JPEG and 16 kHz PCM |
+| [chat](src/game_agent_harness/providers/chat.py) | HTTP or HTTPS | JPEG and WAV per decision |
+| [realtime](src/game_agent_harness/providers/realtime.py) | WS or WSS | JPEG per decision and continuous 24 kHz PCM |
+
+Use `GEMINI_API_KEY` for Gemini Live. Set `HARNESS_API_KEY` only when the
 selected server expects a bearer token. Use TLS outside localhost.
 
 ```sh
-uv run --locked game-harness --video none --base-url http://127.0.0.1:8000/v1 --model my-model
-uv run --locked game-harness --video none --base-url ws://127.0.0.1:8000/v1 --model my-model
+uv run --locked game-harness --video none --provider chat --base-url http://127.0.0.1:8000/v1 --model my-model
+uv run --locked game-harness --video none --provider realtime --base-url ws://127.0.0.1:8000/v1 --model my-model
 ```
 
 HTTP uses Chat Completions with tools, the latest JPEG and up to four seconds

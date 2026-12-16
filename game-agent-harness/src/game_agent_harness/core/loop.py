@@ -7,8 +7,6 @@ import time
 from collections import deque
 from contextlib import aclosing
 
-from game_agent_harness.gemini_live import GeminiLive
-from game_agent_harness.inference import Realtime
 from game_agent_harness.video import Frames
 
 
@@ -31,12 +29,12 @@ class Loop:
         next_send = 0.0
         async with aclosing(frames):
             async for stamp, image in frames:
-                if isinstance(self.api, GeminiLive):
+                if self.api.live_fps:
                     # Drop bursts from buffered streams instead of replaying old frames.
                     if next_send - time.monotonic() > 0.1:
                         continue
                     await asyncio.sleep(max(0, next_send - time.monotonic()))
-                    next_send = time.monotonic() + 1
+                    next_send = time.monotonic() + 1 / self.api.live_fps
                     await self.api.video(stamp, image)
                 else:
                     self.latest = (stamp, image)
@@ -46,11 +44,11 @@ class Loop:
     async def microphone(self):
         import sounddevice as sd
 
-        rate = getattr(self.api, "rate", 24000)
+        rate = self.api.rate
         with sd.RawInputStream(samplerate=rate, channels=1, dtype="int16") as stream:
             while True:
                 chunk, _ = await asyncio.to_thread(stream.read, rate // 25)
-                if isinstance(self.api, (Realtime, GeminiLive)):
+                if self.api.stream_audio:
                     await self.api.audio(bytes(chunk))
                 else:
                     self.chunks.append(bytes(chunk))
@@ -132,7 +130,7 @@ class Loop:
         """Run source, model and console tasks together until the console exits."""
         has_video = frames is not None
         async with asyncio.TaskGroup() as group:
-            if isinstance(self.api, GeminiLive):
+            if self.api.live_fps:
                 tasks = [
                     group.create_task(self.api.receive(self, has_video)),
                     group.create_task(self.api.prompts(self, tick, has_video)),

@@ -10,6 +10,9 @@ from google.genai import types
 
 
 class GeminiLive:
+    schemes = ()
+    live_fps = 1
+    stream_audio = True
     rate = 16000
 
     def __init__(self, model, key):

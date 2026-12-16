@@ -40,6 +40,6 @@ In the [paper's co-rendering experiment, section 6](https://arxiv.org/html/2612.
 
 ## Difference from our harness
 
-Our [Gemini transport](../game-agent-harness/src/game_agent_harness/gemini_live.py) streams at most one JPEG per second and relies on provider-managed context. Our [executor](../game-agent-harness/src/game_agent_harness/harness.py) permits one tap, pointer move or click per observation. A persistent socket alone cannot express six timed key states. Our commentary is a user-facing output and is never parsed as an action.
+Our [Gemini transport](../game-agent-harness/src/game_agent_harness/providers/gemini_live.py) streams at most one JPEG per second and relies on provider-managed context. Our [executor](../game-agent-harness/src/game_agent_harness/core/desktop.py) permits one tap, pointer move or click per observation. A persistent socket alone cannot express six timed key states. Our commentary is a user-facing output and is never parsed as an action.
 
 **Proposed experiment.** Replay the same simple movement task with single taps and short, interruptible key sequences in a simulator. Hold the model and observation schedule fixed. Measure overshoot, completion rate and time until control returns after interruption. Measure ordinary action turns separately from turns with commentary. Test memory changes independently so improvements can be attributed to one cause.
