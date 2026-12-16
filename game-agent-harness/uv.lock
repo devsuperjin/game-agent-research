@@ -349,14 +349,14 @@ source = { editable = "." }
 dependencies = [
     { name = "google-genai" },
     { name = "httpx" },
+    { name = "mss" },
+    { name = "pillow" },
     { name = "pydantic" },
     { name = "websockets" },
 ]
 
 [package.optional-dependencies]
 desktop = [
-    { name = "mss" },
-    { name = "pillow" },
     { name = "pynput" },
     { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin'" },
     { name = "sounddevice" },
@@ -371,8 +371,8 @@ dev = [
 requires-dist = [
     { name = "google-genai", specifier = ">=3.9,<4" },
     { name = "httpx", specifier = ">=0.28,<1" },
-    { name = "mss", marker = "extra == 'desktop'", specifier = ">=10,<11" },
-    { name = "pillow", marker = "extra == 'desktop'", specifier = ">=11" },
+    { name = "mss", specifier = ">=10.2,<11" },
+    { name = "pillow", specifier = ">=11" },
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "pynput", marker = "extra == 'desktop'", specifier = ">=1.8,<2" },
     { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin' and extra == 'desktop'", specifier = ">=11" },

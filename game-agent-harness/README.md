@@ -21,7 +21,9 @@ and suppresses agent actions.
 
 Run the commands below from the harness directory. From the repository root, run `cd game-agent-harness` first.
 
-- [Source](src/game_agent_harness/)
+- [CLI and session setup](src/game_agent_harness/harness.py)
+- [Decision loop and task lifecycle](src/game_agent_harness/core/loop.py)
+- [Video sources](src/game_agent_harness/video/)
 - [System prompt](src/game_agent_harness/system.txt)
 - [Tests](tests/)
 
@@ -31,12 +33,16 @@ Use `uv add` to change dependencies and review the corresponding lockfile diff.
 
 ## Run on macOS
 
+**The default source now shares your entire primary display with the selected
+model endpoint, including other windows.** Use `--region` for a game-only
+rectangle or `--video none` to disable capture.
+
 Start with a text-only dry run. Set `GEMINI_API_KEY` in your environment using
 a secret manager. The harness does not load .env files.
 
 ```sh
 uv sync --locked --extra desktop
-uv run --locked game-harness
+uv run --locked game-harness --video none
 ```
 
 Enter a goal and press Return. Use `/quit` or Ctrl-C to exit. To include a game
@@ -60,6 +66,35 @@ the default input device, not system playback.
 checks the frontmost application's bundle ID before each action. This check
 does not isolate windows or prevent focus races. Keep the rectangle inside
 the game. Stop the process before switching applications.
+
+## Video inputs
+
+Choose one source per session. Append the options below to `uv run --locked game-harness`.
+
+| Source | Options |
+| --- | --- |
+| Primary display (default) | `--video screen` |
+| Desktop rectangle | `--region 100 100 960 540` |
+| macOS camera via AVFoundation | `--video camera:0` |
+| Recorded video at playback speed | `--video ./sample.mp4` |
+| Network input | `--video rtsp://localhost:8554/game` |
+| No video | `--video none` |
+
+Camera, file and network sources require the `ffmpeg` executable on PATH
+(`brew install ffmpeg` on macOS). Use trusted sources. HTTP(S), RTSP and RTMP
+support depends on the installed FFmpeg build. These inputs are video-only.
+Use `--mic` with the desktop extra for independent microphone input.
+Only screen capture with an explicit region allows `--execute-app`.
+
+Use `--fps` to limit sampling (default 5, capped at 1 for Gemini Live).
+Use `--tick 2` for periodic decisions. At end of video, use `/quit` to
+close the session. Network streams do not reconnect automatically.
+For external video the observation clock starts when a JPEG reaches the
+harness, so reported age excludes upstream buffering and network latency.
+
+To implement another source, add an async generator in [video/](src/game_agent_harness/video/)
+and select it in `video_source`. Yield pairs of local monotonic timestamps
+and JPEG bytes. The loop closes the generator on cancellation.
 
 ## Live loop
 
@@ -131,8 +166,8 @@ Specify both flags to bypass Gemini. Set `HARNESS_API_KEY` only when the
 selected server expects a bearer token. Use TLS outside localhost.
 
 ```sh
-uv run --locked game-harness --base-url http://127.0.0.1:8000/v1 --model my-model
-uv run --locked game-harness --base-url ws://127.0.0.1:8000/v1 --model my-model
+uv run --locked game-harness --video none --base-url http://127.0.0.1:8000/v1 --model my-model
+uv run --locked game-harness --video none --base-url ws://127.0.0.1:8000/v1 --model my-model
 ```
 
 HTTP uses Chat Completions with tools, the latest JPEG and up to four seconds

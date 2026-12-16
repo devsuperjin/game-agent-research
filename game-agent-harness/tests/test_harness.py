@@ -8,8 +8,9 @@ from unittest.mock import AsyncMock
 
 from websockets.asyncio.server import serve
 
-from game_agent_harness.harness import Loop, Tools
+from game_agent_harness.core.loop import Loop
 from game_agent_harness.inference import Chat, Realtime
+from game_agent_harness.tools import Tools
 
 
 def call(name, args, uid):

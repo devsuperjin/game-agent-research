@@ -14,7 +14,7 @@ The paper varies perceptual support and memory. Perceptual support can turn spat
 
 ## Difference from our harness
 
-Our [desktop loop](../game-agent-harness/src/game_agent_harness/harness.py) observes a running game on a clock. The game can change while the model is deciding. We log tool results and observation age, but lack a standard reset, independent reward signal and reproducible episode runner. A simulator can wait for a decision and expose outcomes to the evaluator. Those conditions change what the score means.
+Our [desktop loop](../game-agent-harness/src/game_agent_harness/core/loop.py) observes a running game on a clock. The game can change while the model is deciding. We log tool results and observation age, but lack a standard reset, independent reward signal and reproducible episode runner. A simulator can wait for a decision and expose outcomes to the evaluator. Those conditions change what the score means.
 
 ## Proposed experiment
 

@@ -2,17 +2,14 @@
 
 import argparse
 import asyncio
-import io
-import json
 import os
-import sys
-import time
-from collections import deque
 from pathlib import Path
 
+from game_agent_harness.core.loop import Loop
 from game_agent_harness.gemini_live import GeminiLive
 from game_agent_harness.inference import Chat, Realtime
 from game_agent_harness.tools import Tools
+from game_agent_harness.video import video_source
 
 
 def desktop(app, region):
@@ -41,128 +38,6 @@ def desktop(app, region):
     return execute
 
 
-def frame(region):
-    import mss
-    from PIL import Image
-
-    with mss.MSS() as capture:
-        shot = capture.grab(dict(zip(("left", "top", "width", "height"), region)))
-        image = Image.frombytes("RGB", shot.size, shot.rgb)
-    image.thumbnail((1024, 1024))
-    buf = io.BytesIO()
-    image.save(buf, "JPEG", quality=80)
-    return buf.getvalue()
-
-
-class Loop:
-    def __init__(self, api, tools, ttl):
-        self.api, self.tools, self.ttl = api, tools, ttl
-        self.latest = None
-        self.chunks = deque(maxlen=100)
-        self.revision = 0
-        self.lines = []
-        self.ready = asyncio.Event()
-
-    def text(self, line):
-        self.revision += 1
-        self.lines.append(line)
-        self.ready.set()
-
-    async def video(self, region, fps):
-        while True:
-            stamp = time.monotonic()
-            image = await asyncio.to_thread(frame, region)
-            if isinstance(self.api, GeminiLive):
-                await self.api.video(stamp, image)
-                await asyncio.sleep(1 / min(fps, 1))
-                continue
-            self.latest = (stamp, image)
-            await asyncio.sleep(max(0, 1 / fps - (time.monotonic() - stamp)))
-
-    async def microphone(self):
-        import sounddevice as sd
-
-        rate = getattr(self.api, "rate", 24000)
-        with sd.RawInputStream(samplerate=rate, channels=1, dtype="int16") as stream:
-            while True:
-                chunk, _ = await asyncio.to_thread(stream.read, rate // 25)
-                if isinstance(self.api, (Realtime, GeminiLive)):
-                    await self.api.audio(bytes(chunk))
-                else:
-                    self.chunks.append(bytes(chunk))
-
-    async def decide(self):
-        self.ready.clear()
-        revision = self.revision
-        started = time.monotonic()
-        stamp, image = self.latest or (started, None)
-        text = (
-            "\n".join(self.lines)
-            or "Review the current observation. Continue only if a goal is known."
-        )
-        self.lines.clear()
-        pcm = b"".join(self.chunks)
-        self.chunks.clear()
-
-        def fresh():
-            return revision == self.revision and time.monotonic() - stamp <= self.ttl
-
-        await self.api.observe(text, image, pcm)
-        acted = False
-        for call in await self.api.generate():
-            is_action = call["name"] in self.tools.action_names
-            if acted and is_action:
-                output = json.dumps({"error": "Only one action per observation"})
-            else:
-                output = await self.tools.dispatch(call, fresh)
-                acted |= is_action
-            print(
-                json.dumps(
-                    {
-                        "observation_ms": round((time.monotonic() - stamp) * 1000),
-                        "decision_ms": round((time.monotonic() - started) * 1000),
-                        "tool_id": call["id"],
-                    }
-                ),
-                flush=True,
-            )
-            await self.api.result(call, output)
-
-    async def run(self, tick, region):
-        previous = None
-        due = time.monotonic() + tick
-        while True:
-            if tick:
-                try:
-                    await asyncio.wait_for(
-                        self.ready.wait(), max(0, due - time.monotonic())
-                    )
-                except TimeoutError:
-                    pass
-            else:
-                await self.ready.wait()
-            while region and (not self.latest or self.latest[0] == previous):
-                await asyncio.sleep(0.01)
-            previous = self.latest[0] if self.latest else None
-            due = time.monotonic() + tick
-            async with asyncio.timeout(30):
-                await self.decide()
-
-    async def console(self):
-        reader = asyncio.StreamReader()
-        transport, _ = await asyncio.get_running_loop().connect_read_pipe(
-            lambda: asyncio.StreamReaderProtocol(reader), sys.stdin
-        )
-        try:
-            while line := await reader.readline():
-                text = line.decode().strip()
-                if text == "/quit":
-                    return
-                self.text(text)
-        finally:
-            transport.close()
-
-
 async def main():
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", help="HTTP(S) or WS(S) API root including /v1")
@@ -172,6 +47,12 @@ async def main():
     )
     p.add_argument(
         "--region", type=int, nargs=4, metavar=("LEFT", "TOP", "WIDTH", "HEIGHT")
+    )
+    p.add_argument(
+        "--video",
+        default="screen",
+        metavar="SOURCE",
+        help="screen (default, primary display), none, camera:INDEX, file path or stream URL",
     )
     p.add_argument("--mic", action="store_true")
     p.add_argument("--fps", type=float, default=5)
@@ -192,6 +73,11 @@ async def main():
         p.error("Region dimensions must be positive")
     if args.execute_app and not args.region:
         p.error("Execution requires a region")
+    try:
+        fps = min(args.fps, 1) if not args.base_url else args.fps
+        frames = video_source(args.video, args.region, fps)
+    except ValueError as exc:
+        p.error(str(exc))
     if not args.base_url:
         if not os.getenv("GEMINI_API_KEY"):
             p.error("Set GEMINI_API_KEY or supply --base-url and --model")
@@ -217,21 +103,12 @@ async def main():
                 args.prompt.read_text(encoding="utf-8"), tools.declarations()
             )
         print("Real input enabled" if tools.execute else "Simulation only", flush=True)
-        async with asyncio.TaskGroup() as group:
-            if isinstance(api, GeminiLive):
-                tasks = [
-                    group.create_task(api.receive(loop, args.region)),
-                    group.create_task(api.prompts(loop, args.tick, args.region)),
-                ]
-            else:
-                tasks = [group.create_task(loop.run(args.tick, args.region))]
-            if args.region:
-                tasks.append(group.create_task(loop.video(args.region, args.fps)))
-            if args.mic:
-                tasks.append(group.create_task(loop.microphone()))
-            await loop.console()
-            for task in tasks:
-                task.cancel()
+        if args.video == "screen" and not args.region:
+            print(
+                "Sharing the primary display. Use --region to crop or --video none for text only.",
+                flush=True,
+            )
+        await loop.serve(frames, args.tick, args.mic)
     finally:
         await api.close()
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from game_agent_harness import tools
-from game_agent_harness.harness import Loop
+from game_agent_harness.core.loop import Loop
 
 
 class DiscoveryTests(unittest.IsolatedAsyncioTestCase):

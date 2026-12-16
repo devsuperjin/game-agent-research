@@ -60,18 +60,18 @@ class GeminiLive:
         )
         self.frame_at = stamp
 
-    async def prompts(self, loop, tick, region):
+    async def prompts(self, loop, tick, has_video):
         previous = None
         while True:
             if tick:
                 try:
                     await asyncio.wait_for(loop.ready.wait(), tick)
                 except TimeoutError:
-                    if self.busy or (region and previous == self.frame_at):
+                    if self.busy or (has_video and previous == self.frame_at):
                         continue
             else:
                 await loop.ready.wait()
-            while region and self.frame_at is None:
+            while has_video and self.frame_at is None:
                 await asyncio.sleep(0.01)
             if self.busy:
                 await asyncio.sleep(0.02)
@@ -92,7 +92,7 @@ class GeminiLive:
                 turn_complete=True,
             )
 
-    async def receive(self, loop, region):
+    async def receive(self, loop, has_video):
         while True:
             writing = False
             acted = False
@@ -125,7 +125,7 @@ class GeminiLive:
                         self.revision == loop.revision
                         and not loop.ready.is_set()
                         and time.monotonic() - self.observed <= loop.ttl
-                        and (not region or self.frame_at is not None)
+                        and (not has_video or self.frame_at is not None)
                     )
 
                 results = []
@@ -137,7 +137,7 @@ class GeminiLive:
                     }
                     is_action = fc.name in loop.tools.action_names
                     if is_action and (
-                        acted or (region and self.observed == self.last_action)
+                        acted or (has_video and self.observed == self.last_action)
                     ):
                         result = {"error": "Only one action per observation"}
                     else:
