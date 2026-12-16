@@ -15,6 +15,18 @@ First, [choose a reproducible game task](https://github.com/devsuperjin/game-age
 
 [Research backlog](https://github.com/devsuperjin/game-agent-research/issues) · [Milestones](https://github.com/devsuperjin/game-agent-research/milestones) · [Propose an experiment](https://github.com/devsuperjin/game-agent-research/issues/new/choose)
 
+## Architecture research
+
+These notes compare five published systems with our [current harness](game-agent-harness/README.md#architecture). The comparisons are based on published evidence. The proposed experiments have not been run.
+
+| System | Question for our single-player agent |
+| --- | --- |
+| [Lumine 2](research/lumine-2.md) | How can five observations per second support 30 keyboard updates? |
+| [SIMA 2](research/sima-2.md) | How can one model choose when to speak and when to act? |
+| [NitroGen](research/nitrogen.md) | What can a visual controller do without a language goal? |
+| [Cradle](research/cradle.md) | How can the agent tell whether an input changed the game? |
+| [GamingAgent](research/gaming-agent.md) | How can we isolate the effect of the harness on decisions? |
+
 ## Roadmap
 
 Each stage has a question that could change the direction of the project. All four are proposals. No results have been established yet.
